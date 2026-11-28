@@ -32,11 +32,11 @@
   <link rel="stylesheet" href="assets/css/light-theme.css?v=recover-v2-20260809" />
   <link rel="stylesheet" href="assets/css/home-phase1.css?v=phase1-final-20260729">
   <link rel="stylesheet" href="assets/css/home-brand-reset.css?v=header-system-20260809">
-  <link rel="stylesheet" href="assets/css/home-demo.css?v=experience-first-20261128" />
+  <link rel="stylesheet" href="assets/css/home-demo.css?v=al-balad-editorial-20261128" />
   <link rel="stylesheet" href="assets/css/curated-calendar.css?v=20260910" />
   <script src="assets/js/translations.js?v=email-recovery-20261104" defer></script>
   <script src="assets/js/home-phase1-i18n.js?v=maher-20260801" defer></script>
-  <script src="assets/js/home-brand-reset.js?v=experience-first-20261128" defer></script>
+  <script src="assets/js/home-brand-reset.js?v=al-balad-editorial-20261128" defer></script>
   <script src="assets/js/ga4.js?v=20260815-pdpl4" defer></script>
   <script src="assets/js/analytics.js?v=experience-rules-20261103" defer></script>
   <script src="assets/js/dialog-runtime.js?v=20260910" defer></script><script src="assets/js/perfume-story-runtime.js?v=20260910" defer></script><script src="assets/js/reveal-runtime.js?v=20260910" defer></script>
@@ -58,29 +58,26 @@
   <site-header></site-header>
   <main id="main">
     <section class="demo-hero" aria-labelledby="home-title">
-      <figure class="demo-hero-photo">
-        <img src="assets/images/experience-historic.webp" width="1200" height="675" data-i18n-alt="home.altHistoric" alt="رواشين جدة التاريخية" fetchpriority="high">
-        <figcaption data-i18n="home.heroLocation">البلد، جدة التاريخية</figcaption>
-      </figure>
-      <div class="container demo-hero-copy">
-        <h1 id="home-title" data-i18n="home.heroTitle">اكتشف جدة وما حولها</h1>
-        <p data-i18n="home.heroDescription">جولة بين رواشين البلد، أو يوم في البحر الأحمر، أو رحلة إلى الصحراء ومرتفعات الطائف.</p>
-        <div class="demo-hero-actions">
-          <a class="btn demo-hero-primary" href="#experiences" data-i18n="home.heroExplore">اختر تجربتك</a>
-          <a class="demo-hero-secondary" href="contact.html" data-i18n="home.heroPrimary">صمّم تجربتك</a>
+      <img class="demo-hero-photo" src="assets/images/experience-historic.webp" width="1200" height="675" alt="" fetchpriority="high">
+      <div class="container demo-hero-grid">
+        <div class="demo-hero-copy">
+          <p class="demo-hero-location" data-i18n="home.heroLocation">البلد، جدة التاريخية</p>
+          <h1 id="home-title" data-i18n="home.heroTitle">جدة تُروى من أزقتها</h1>
+          <a class="demo-hero-secondary" href="#experiences" data-i18n="home.heroExplore">استكشف بقية التجارب</a>
         </div>
+        <article class="demo-signature" aria-labelledby="signature-title">
+          <h2 id="signature-title" data-i18n="home.activityHistoric">جولة البلد الخاصة</h2>
+          <p data-i18n="home.heroDescription">امشِ بين الرواشين مع مرشد مرخّص، وتوقّف للقهوة السعودية والتمر.</p>
+          <a class="demo-signature-link" href="experience-historic-jeddah.html" data-i18n="home.signatureDetails">تفاصيل جولة البلد</a>
+        </article>
       </div>
     </section>
 
-    <section class="section section-muted demo-experiences" id="experiences" aria-labelledby="experience-title">
+    <section class="section demo-experiences" id="experiences" aria-labelledby="experience-title">
       <div class="container">
-        <h2 id="experience-title" data-i18n="home.expTitle">تجارب أفنتورا</h2>
+        <h2 id="experience-title" data-i18n="home.expTitle">من الساحل إلى المرتفعات</h2>
         <div class="demo-destination-grid">
-          <a class="demo-destination" href="experience-historic-jeddah.html">
-            <img src="assets/images/experience-historic.webp" width="1200" height="675" alt="" loading="lazy">
-            <div><h3 data-i18n="home.historicTitle">جدة التاريخية</h3><p data-i18n="home.activityHistoric">جولة خاصة بين الرواشين مع مرشد مرخّص</p></div>
-          </a>
-          <a class="demo-destination" href="experience-sea.html">
+          <a class="demo-destination demo-destination-lead" href="experience-sea.html">
             <img src="assets/images/experience-sea.webp" width="1200" height="675" alt="" loading="lazy">
             <div><h3 data-i18n="home.seaTitle">البحر</h3><p data-i18n="home.activitySea">جولات بحرية ورحلات إلى بياضة</p></div>
           </a>
