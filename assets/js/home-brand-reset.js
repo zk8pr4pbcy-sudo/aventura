@@ -6,7 +6,7 @@
     en: {
       "home.metaTitle": "AVENTURA | Private Experiences, Events & Guest Hospitality in Saudi Arabia",
       "home.metaDescription": "Private experiences, corporate events and guest hospitality designed across Jeddah and western Saudi Arabia.",
-      "home.heroTitle": "Jeddah, one alley at a time",
+      "home.heroTitle": "Discover the story of Historic Jeddah",
       "home.heroDescription": "Walk among the roshan balconies with a licensed guide, then pause for Saudi coffee and dates.",
       "home.heroPrimary": "Design your experience",
       "home.heroExplore": "Explore more experiences",
@@ -29,13 +29,13 @@
       "home.activitySea": "Boat tours and trips to Bayada",
       "home.activityDesert": "Dunes and Saudi hospitality at sunset",
       "home.activityTaif": "Mountain viewpoints and Taif roses in season",
-      "home.activityDay": "From the waterfront to the lanes of Al-Balad in one day",
+      "home.activityDay": "From the waterfront to the heart of Al-Balad in one day",
       "home.altBoutique": "Aventura fragrance concepts"
     },
     ar: {
       "home.metaTitle": "أفنتورا | تجارب خاصة وفعاليات وضيافة ضيوف في السعودية",
       "home.metaDescription": "تجارب خاصة وفعاليات شركات وضيافة ضيوف تُصمم في جدة وغرب المملكة العربية السعودية.",
-      "home.heroTitle": "جدة تُروى من أزقتها",
+      "home.heroTitle": "اكتشف حكاية جدة التاريخية",
       "home.heroDescription": "امشِ بين الرواشين مع مرشد مرخّص، وتوقّف للقهوة السعودية والتمر.",
       "home.heroPrimary": "صمّم تجربتك",
       "home.heroExplore": "استكشف بقية التجارب",
@@ -58,13 +58,13 @@
       "home.activitySea": "جولات بحرية ورحلات إلى بياضة",
       "home.activityDesert": "جولة بين الكثبان وضيافة سعودية عند الغروب",
       "home.activityTaif": "إطلالات جبلية وورد الطائف في موسمه",
-      "home.activityDay": "من الواجهة البحرية إلى أزقة البلد، في يوم واحد",
+      "home.activityDay": "من الواجهة البحرية إلى قلب البلد، في يوم واحد",
       "home.altBoutique": "تصورات أفنتورا العطرية"
     },
     es: {
       "home.metaTitle": "AVENTURA | Experiencias privadas, eventos y hospitalidad en Arabia Saudí",
       "home.metaDescription": "Experiencias privadas, eventos corporativos y hospitalidad diseñados en Yeda y el oeste de Arabia Saudí.",
-      "home.heroTitle": "Yeda, callejón a callejón",
+      "home.heroTitle": "Descubre la historia de Yeda histórica",
       "home.heroDescription": "Pasea entre los balcones roshan con un guía acreditado y haz una pausa para tomar café saudí y dátiles.",
       "home.heroPrimary": "Diseña tu experiencia",
       "home.heroExplore": "Explora más experiencias",
@@ -87,7 +87,7 @@
       "home.activitySea": "Paseos en barco y excursiones a Bayada",
       "home.activityDesert": "Dunas y hospitalidad saudí al atardecer",
       "home.activityTaif": "Miradores de montaña y rosas de Taif en temporada",
-      "home.activityDay": "Del paseo marítimo a las callejuelas de Al-Balad en un día",
+      "home.activityDay": "Del paseo marítimo al corazón de Al-Balad en un día",
       "home.altBoutique": "Conceptos de fragancia de Aventura"
     }
   };
