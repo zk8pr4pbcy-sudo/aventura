@@ -184,7 +184,9 @@
 }
 
 .demo-day-trip img {
+  display: block;
   width: 100%;
+  height: auto;
   aspect-ratio: 1.8;
   object-fit: cover;
 }
