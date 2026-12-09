@@ -1,7 +1,7 @@
 {
-  "version": "1.8.17",
+  "version": "1.8.18",
   "windowDays": 14,
-  "lastReviewed": "2026-12-02",
+  "lastReviewed": "2026-12-09",
   "reviewedBy": "Salem + Aventura team",
   "publishingScope": "website_only",
   "imagePolicy": {
@@ -132,9 +132,9 @@
       },
       "sourceUrl": "https://agrofoodjeddah.com/secure-your-visit/",
       "verification": {
-        "checkedOn": "2026-12-02",
+        "checkedOn": "2026-12-09",
         "status": "confirmed",
-        "notes": "22 Nov: official visitor page reconfirms 8–10 Dec, Jeddah Center for Exhibitions & Events, ProPack co-location and registration, business owners and supply-chain audience. https://agrofoodjeddah.com/secure-your-visit/ Rechecked 25 Nov: official page confirms dates, venue and registration link; badge issuance not tested. 2 Dec: official visitor page reconfirms dates and venue, also lists co-located Khairat Makkah Festival second edition."
+        "notes": "22 Nov: official visitor page reconfirms 8–10 Dec, Jeddah Center for Exhibitions & Events, ProPack co-location and registration, business owners and supply-chain audience. https://agrofoodjeddah.com/secure-your-visit/ Rechecked 25 Nov: official page confirms dates, venue and registration link; badge issuance not tested. 2 Dec: official visitor page reconfirms dates and venue, also lists co-located Khairat Makkah Festival second edition. 9 Dec: organiser visitor page reconfirms dates, venue and Khairat Makkah; SPA 2 Dec confirms trade exhibitions https://www.spa.gov.sa/en/N2741102."
       }
     },
     {
@@ -271,7 +271,7 @@
     },
     {
       "id": "jewel-of-saudi-jeddah-2026",
-      "active": true,
+      "active": false,
       "featured": false,
       "priority": 10,
       "startDate": "2026-12-18",
@@ -333,23 +333,20 @@
       "verification": {
         "checkedOn": "2026-11-18",
         "status": "confirmed",
-        "notes": "18 Nov: official event site confirms 18–20 Dec 2026 at Jeddah Superdome, B2B jewellery and hosted buyers. https://jewelofsaudi.com/index"
+        "notes": "18 Nov: official event site confirms 18–20 Dec 2026 at Jeddah Superdome, B2B jewellery and hosted buyers. https://jewelofsaudi.com/index 9 Dec: source now serves unrelated Chinese-language content; hide pending independent organiser confirmation. Cancellation not established."
       }
     }
   ],
   "reviewSummary": {
-    "date": "2026-12-02",
+    "date": "2026-12-09",
     "added": [],
     "updated": [
       "agrofood-propack-jeddah-2026",
-      "idws-water-sustainability-jeddah-2026"
+      "jewel-of-saudi-jeddah-2026"
     ],
-    "removedEnded": [
-      "foodex-saudi-jeddah-2026",
-      "saudi-franchise-expo-jeddah-2026"
-    ],
+    "removedEnded": [],
     "removedPostponed": [],
     "publishingScope": "website_only",
-    "note": "IDWS hidden due to official format and location change; Jewel source timed out, previous verification retained. No new images. Deployment pending."
+    "note": "Jewel hidden because source is unrelated; Agrofood reconfirmed. IDWS remains inactive. No new imagery."
   }
 }
