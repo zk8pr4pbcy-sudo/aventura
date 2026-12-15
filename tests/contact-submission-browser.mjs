@@ -133,7 +133,7 @@ try {
       try { sent = JSON.parse(intercepted.body); } catch (error) {}
       check(sent.name === 'Test Guest', `submission ${lang}: customer name value is sent`);
       check(sent.email === 'guest@example.com', `submission ${lang}: customer email value is sent`);
-      check(/^AVE-\\d{8}-[A-Z0-9]+$/.test(sent.request_reference || ''), `submission ${lang}: booking reference value is sent`);
+      check(/^AVE-\d{8}-[A-Z0-9]+$/.test(sent.request_reference || ''), `submission ${lang}: booking reference value is sent`);
       check(sent.request_language === lang, `submission ${lang}: active language is sent`);
       check(typeof sent.request_summary === 'string' && sent.request_summary.includes(sent.request_reference || 'NO-REFERENCE') && sent.request_summary.includes('Test Guest'), `submission ${lang}: booking summary carries reference and customer`);
       check(typeof sent._subject === 'string' && sent._subject.includes(sent.request_reference || 'NO-REFERENCE'), `submission ${lang}: subject carries reference`);
