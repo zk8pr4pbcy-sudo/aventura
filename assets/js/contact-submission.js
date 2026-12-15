@@ -16,10 +16,34 @@
     return error;
   }
 
+  // Use the JSON format documented by FormSubmit's AJAX fetch endpoint.
+  // Preserve repeated field names without losing values.
+  function serializeFormPayload(payload) {
+    var fields = {};
+    payload.forEach(function (value, name) {
+      if (typeof value !== "string" || !name) return;
+      if (Object.prototype.hasOwnProperty.call(fields, name)) {
+        fields[name] += "\n" + value;
+      } else {
+        fields[name] = value;
+      }
+    });
+    if (!String(fields.name || "").trim() ||
+        !String(fields.email || "").trim() ||
+        !String(fields.request_reference || "").trim() ||
+        !String(fields.request_summary || "").trim()) {
+      throw deliveryError("EMAIL_INVALID_PAYLOAD");
+    }
+    return JSON.stringify(fields);
+  }
+
   function sendEmail(payload) {
     if (!window.fetch) {
       return Promise.reject(deliveryError("EMAIL_NETWORK"));
     }
+    var body;
+    try { body = serializeFormPayload(payload); }
+    catch (error) { return Promise.reject(error); }
     var controller = window.AbortController ? new window.AbortController() : null;
     var timer;
     return new Promise(function (resolve, reject) {
@@ -29,8 +53,8 @@
       }, EMAIL_TIMEOUT_MS);
       window.fetch(FORM_SUBMIT_ENDPOINT, {
         method: "POST",
-        headers: { Accept: "application/json" },
-        body: payload,
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: body,
         signal: controller ? controller.signal : undefined
       }).then(function (response) {
         if (response.status >= 500 || response.status === 429) {

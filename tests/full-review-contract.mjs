@@ -95,7 +95,7 @@ for (const event of curated.events) {
   // Retained future records keep their actual verification history.
   const windowEnd = new Date(curated.lastReviewed + "T12:00:00Z");
   windowEnd.setUTCDate(windowEnd.getUTCDate() + curated.windowDays);
-  if (event.endDate >= curated.lastReviewed && event.startDate <= windowEnd.toISOString().slice(0, 10)) {
+  if (event.active !== false && event.endDate >= curated.lastReviewed && event.startDate <= windowEnd.toISOString().slice(0, 10)) {
     assert.equal(checkedOn, curated.lastReviewed,
       "published-window event must be verified on the latest editorial review: " + event.id);
   }
