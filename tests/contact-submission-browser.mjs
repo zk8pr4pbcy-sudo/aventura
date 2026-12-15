@@ -129,13 +129,15 @@ try {
     if (intercepted) {
       check(intercepted.url === formSubmitUrl, `submission ${lang}: endpoint is unchanged`);
       check(intercepted.method === 'POST', `submission ${lang}: request method is POST`);
-      check(intercepted.body.includes('name="request_reference"'), `submission ${lang}: request reference is included`);
-      check(intercepted.body.includes('name="request_language"'), `submission ${lang}: request language field is included`);
-      check(intercepted.body.includes(`\r\n\r\n${lang}\r\n`) || intercepted.body.includes(`\n\n${lang}\n`), `submission ${lang}: active language value is included`);
-      check(intercepted.body.includes('name="request_summary"'), `submission ${lang}: request summary is included`);
-      check(intercepted.body.includes('name="_subject"'), `submission ${lang}: email subject is included`);
-      check(intercepted.body.includes('name="_replyto"'), `submission ${lang}: reply-to field is included`);
-      check(intercepted.body.includes('guest@example.com'), `submission ${lang}: visitor email is included`);
+      let sent = {};
+      try { sent = JSON.parse(intercepted.body); } catch (error) {}
+      check(sent.name === 'Test Guest', `submission ${lang}: customer name value is sent`);
+      check(sent.email === 'guest@example.com', `submission ${lang}: customer email value is sent`);
+      check(/^AVE-\\d{8}-[A-Z0-9]+$/.test(sent.request_reference || ''), `submission ${lang}: booking reference value is sent`);
+      check(sent.request_language === lang, `submission ${lang}: active language is sent`);
+      check(typeof sent.request_summary === 'string' && sent.request_summary.includes(sent.request_reference || 'NO-REFERENCE') && sent.request_summary.includes('Test Guest'), `submission ${lang}: booking summary carries reference and customer`);
+      check(typeof sent._subject === 'string' && sent._subject.includes(sent.request_reference || 'NO-REFERENCE'), `submission ${lang}: subject carries reference`);
+      check(sent._replyto === 'guest@example.com', `submission ${lang}: reply-to is correct`);
     }
     check(await page.locator('[data-request-success]').isVisible(), `submission ${lang}: success UI appears after accepted FormSubmit response`);
     check((await page.locator('[data-contact-form]').getAttribute('aria-busy')) === 'false', `submission ${lang}: busy state clears after success`);
