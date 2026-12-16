@@ -53,7 +53,7 @@ check(app.includes('submissionData.set("request_reference", requestId)'), 'app.j
 check(app.includes('submissionData.set("request_language", getActiveLanguage())'), 'app.js still owns active language preparation');
 check(app.includes('submissionData.set("request_summary", lastRequestMessage)'), 'app.js still owns request summary preparation');
 check(app.includes('submissionData.set("_replyto", email)'), 'app.js still owns visitor reply-to preparation');
-check(app.includes('showRequestSuccess("email", requestId)'), 'app.js still owns the email success UI');
+check(app.includes('showRequestSuccess("email", sentReference)'), 'app.js shows success only when redirected back by FormSubmit');
 check(app.includes('status.textContent = translate("contact.submitError")'), 'app.js still owns localized submission errors');
 check(app.includes('window.open(whatsappUrl, "_blank", "noopener")'), 'app.js still owns the safe WhatsApp window UI action');
 
