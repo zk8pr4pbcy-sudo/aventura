@@ -18,7 +18,7 @@ function check(condition, message) {
   }
 }
 
-const transportRef = 'assets/js/contact-submission.js?v=json-delivery-20261215';
+const transportRef = 'assets/js/contact-submission.js?v=native-post-20261216';
 check((contact.split(transportRef).length - 1) === 1, 'contact page loads the submission transport exactly once');
 check(contact.indexOf(transportRef) < contact.indexOf('assets/js/app.js'), 'submission transport loads before app.js');
 
@@ -43,7 +43,11 @@ check(!app.includes('FORM_SUBMIT_ENDPOINT'), 'app.js no longer owns the FormSubm
 check(!app.includes('sendRequestWithFormSubmit'), 'app.js no longer owns FormSubmit transport logic');
 check(!app.includes('window.fetch('), 'app.js no longer owns contact network fetch');
 check(app.includes('var submissionTransport = window.AVENTURA_CONTACT_SUBMISSION'), 'app.js binds the transport through its public API');
-check(app.includes('submissionTransport.sendEmail(submissionData)'), 'app.js delegates email delivery to the transport');
+check(app.includes('submissionTransport.submitNative(submissionData, requestId, getActiveLanguage())'), 'app.js delegates email delivery to native browser form submission');
+check(transport.includes('function submitNative(payload, requestId, language)'), 'transport uses a CORS-free browser navigation to the same FormSubmit provider');
+check(transport.includes('window.HTMLFormElement.prototype.submit.call(outgoing)'), 'transport performs a direct browser POST');
+check(transport.includes('appendField("_next", next.href)'), 'transport requests a return redirect only after provider handling');
+check(app.includes('showRequestSuccess("email", sentReference)'), 'success is shown on provider return, not merely on request initiation');
 check(app.includes('submissionTransport.buildWhatsAppUrl(lastRequestMessage)'), 'app.js delegates WhatsApp URL construction to the transport');
 check(app.includes('submissionData.set("request_reference", requestId)'), 'app.js still owns request reference preparation');
 check(app.includes('submissionData.set("request_language", getActiveLanguage())'), 'app.js still owns active language preparation');
