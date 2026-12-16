@@ -1,0 +1,62 @@
+name: One-time FormSubmit AJAX delivery acknowledgment diagnosis
+
+on:
+  pull_request:
+    types: [opened]
+
+permissions:
+  contents: read
+
+jobs:
+  examine:
+    if: github.event.pull_request.head.ref == 'diagnostics/formsubmit-real-ajax-response-20261216'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install isolated Chromium
+        run: |
+          npm install --no-save playwright@1.55.0
+          npx playwright install --with-deps chromium
+      - name: Perform one synthetic diagnostic POST from actual site origin
+        run: |
+          node --input-type=module <<'JAVASCRIPT'
+          import { chromium } from 'playwright';
+          const browser = await chromium.launch({headless:true});
+          const context = await browser.newContext({viewport:{width:390,height:844}, serviceWorkers:'block'});
+          const page = await context.newPage();
+          const errors=[];
+          page.on('console', message => {if(/cors|fetch|origin|blocked/i.test(message.text())) errors.push(message.type()+' '+message.text().slice(0,280));});
+          page.on('requestfailed', req=>{if(req.url().startsWith('https://formsubmit.co/')) errors.push('requestfailed '+req.failure()?.errorText);});
+          page.on('response', async resp => {
+             if(resp.url().startsWith('https://formsubmit.co/') && resp.request().method()==='POST') {
+               const details={status:resp.status(), responseUrl:resp.url().split('?')[0].replace(/\/ajax\/.+/,'/ajax/[hidden]'), responseType:resp.headers()['content-type']??null, allowOrigin:resp.headers()['access-control-allow-origin']??null};
+               try {const b=await resp.text();details.bodyStart=b.slice(0,260).replace(/[\w.+-]+@[\w.-]+/g,'[redacted email]');} catch(e){details.bodyError=e.message;}
+               console.log('HTTP_POST_DIAGNOSTIC',JSON.stringify(details));
+             }
+          });
+          try {
+             const pageResponse=await page.goto('https://aventuraksa.com/contact.html?diagnostic=20261216',{waitUntil:'domcontentloaded',timeout:40000});
+             console.log('SITE_RESPONSE',pageResponse?.status());
+             await page.waitForFunction(()=>Boolean(window.AVENTURA_CONTACT_SUBMISSION?.sendEmail),{timeout:15000});
+             console.log('TRANSPORT_READY',true);
+             const result=await page.evaluate(async()=>{
+               const form=new FormData();
+               const reference='AVE-20261216-QA01';
+               for(const [key,val] of Object.entries({name:'AVENTURA TECHNICAL QA - NOT A CUSTOMER',email:'qa-example@example.com',phone:'0000000000',type:'other',_subject:'AVENTURA Technical QA '+reference,_template:'table',_replyto:'qa-example@example.com',_url:'https://aventuraksa.com/contact.html',request_reference:reference,request_language:'en',request_summary:'Controlled one-time diagnostic synthetic request '+reference+'; no real customer and no booking.', privacy_consent:'yes'})) form.append(key,val);
+               const start=performance.now();
+               try {
+                 const outcome=await window.AVENTURA_CONTACT_SUBMISSION.sendEmail(form);
+                 return {result:'success',timeMs:Math.round(performance.now()-start),success:outcome?.success, responseKeys:Object.keys(outcome??{})};
+               } catch(e) {
+                 return {result:'error', timeMs:Math.round(performance.now()-start), code:e?.code??null, status:e?.status??null, message:(e?.message??'').slice(0,120)};
+               }
+             });
+             console.log('TRANSPORT_RESULT',JSON.stringify(result));
+             console.log('BROWSER_ERRORS',JSON.stringify(errors.slice(0,8)));
+          } catch(e) { console.log('DIAGNOSTIC_ERROR',String(e).slice(0,500)); process.exitCode=1; }
+          finally { await browser.close(); }
+          JAVASCRIPT
