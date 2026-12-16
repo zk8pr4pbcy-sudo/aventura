@@ -82,6 +82,44 @@
     });
   }
 
+  // Standard browser navigation avoids third-party AJAX CORS response restrictions.
+  // FormSubmit itself redirects here only after handling the POST.
+  function submitNative(payload, requestId, language) {
+    if (!/^AVE-\\d{8}-[A-Z0-9]+$/.test(String(requestId || ""))) {
+      throw deliveryError("EMAIL_INVALID_PAYLOAD");
+    }
+    var values = JSON.parse(serializeFormPayload(payload));
+    var next = new window.URL(window.location.href.split("#")[0]);
+    next.search = "";
+    next.searchParams.set("sent", requestId);
+    if (language && language !== "ar") next.searchParams.set("lang", language);
+
+    var outgoing = document.createElement("form");
+    outgoing.method = "POST";
+    outgoing.action = "https://formsubmit.co/" + decodeContactValue([106, 118, 117, 123, 104, 106, 123, 71, 104, 125, 108, 117, 123, 124, 121, 104, 114, 122, 104, 53, 106, 118, 116]);
+    outgoing.enctype = "application/x-www-form-urlencoded";
+    outgoing.style.display = "none";
+    outgoing.setAttribute("aria-hidden", "true");
+
+    function appendField(name, value) {
+      var input = document.createElement("input");
+      input.type = "hidden";
+      input.name = name;
+      input.value = String(value);
+      outgoing.appendChild(input);
+    }
+    Object.keys(values).forEach(function (name) { appendField(name, values[name]); });
+    appendField("_next", next.href);
+    appendField("_captcha", "false");
+    document.body.appendChild(outgoing);
+    try {
+      window.HTMLFormElement.prototype.submit.call(outgoing);
+    } catch (error) {
+      outgoing.remove();
+      throw error;
+    }
+  }
+
   function buildWhatsAppUrl(message) {
     return "https://wa.me/" + WHATSAPP_NUMBER + "?text=" + encodeURIComponent(message || "");
   }
@@ -90,6 +128,7 @@
     formSubmitEndpoint: FORM_SUBMIT_ENDPOINT,
     whatsappNumber: WHATSAPP_NUMBER,
     sendEmail: sendEmail,
+    submitNative: submitNative,
     buildWhatsAppUrl: buildWhatsAppUrl
   });
 }());
