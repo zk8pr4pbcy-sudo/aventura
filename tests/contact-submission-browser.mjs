@@ -88,6 +88,7 @@ async function reachFinalStep(page) {
   return step3;
 }
 
+const directFormUrl = 'https://formsubmit.co/' + ['contact', '@', 'aventuraksa', '.com'].join('');
 const browser = await chromium.launch({ headless: true });
 
 try {
@@ -102,7 +103,7 @@ try {
       oldAjaxCalls += 1;
       route.abort();
     });
-    await page.route('https://formsubmit.co/contact@aventuraksa.com', async route => {
+    await page.route(directFormUrl, async route => {
       const request = route.request();
       const fields = new URLSearchParams(request.postData() || '');
       intercepted = { url: request.url(), method: request.method(), fields, contentType: request.headers()['content-type'] };
