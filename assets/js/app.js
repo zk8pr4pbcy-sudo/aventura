@@ -1866,7 +1866,7 @@
 
     // Only a redirect back from FormSubmit's successful native POST reaches this URL.
     var sentReference = new URLSearchParams(window.location.search).get("sent");
-    if (/^AVE-\\d{8}-[A-Z0-9]+$/.test(String(sentReference || ""))) {
+    if (/^AVE-\d{8}-[A-Z0-9]+$/.test(String(sentReference || ""))) {
       showRequestSuccess("email", sentReference);
     }
   }
