@@ -164,6 +164,7 @@ try {
   await failurePage.waitForTimeout(250);
   const statusText = String(await failurePage.locator('[data-form-status]').textContent().catch(() => '') || '').trim();
   check(statusText.length > 0, 'submission failure: localized error status is shown');
+  check(statusText.includes('EMAIL_SERVICE_UNAVAILABLE 522'), `outage ${failureLang}: response status diagnostic is shown for support`);
   check(!(await failurePage.locator('[data-request-success]').isVisible()), 'submission failure: success UI stays hidden');
   check(!(await submit.isDisabled()), 'submission failure: submit button is re-enabled');
   check((await failurePage.locator('[data-contact-form]').getAttribute('aria-busy')) === 'false', 'submission failure: busy state clears');
