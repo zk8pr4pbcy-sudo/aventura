@@ -1855,7 +1855,8 @@
           }
           var recoveryLink = form.querySelector("[data-email-recovery-whatsapp]");
           if (emailRecovery && recoveryLink && typeof submissionTransport.buildWhatsAppUrl === "function") {
-            recoveryLink.href = submissionTransport.buildWhatsAppUrl(lastRequestMessage);
+            var enquiryMessage = translate("contact.emailReceiptEnquiry") + "\n" + translate("contact.requestReference") + ": " + requestId + "\n\n" + lastRequestMessage;
+            recoveryLink.href = submissionTransport.buildWhatsAppUrl(enquiryMessage);
             emailRecovery.hidden = false;
           }
         });
