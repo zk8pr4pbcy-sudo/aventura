@@ -85,7 +85,7 @@
   // Standard browser navigation avoids third-party AJAX CORS response restrictions.
   // FormSubmit itself redirects here only after handling the POST.
   function submitNative(payload, requestId, language) {
-    if (!/^AVE-\\d{8}-[A-Z0-9]+$/.test(String(requestId || ""))) {
+    if (!/^AVE-\d{8}-[A-Z0-9]+$/.test(String(requestId || ""))) {
       throw deliveryError("EMAIL_INVALID_PAYLOAD");
     }
     var values = JSON.parse(serializeFormPayload(payload));
