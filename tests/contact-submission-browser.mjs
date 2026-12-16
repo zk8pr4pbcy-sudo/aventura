@@ -174,7 +174,8 @@ try {
   const recoveryUrl = new URL(await failurePage.locator('[data-email-recovery-whatsapp]').getAttribute('href'));
   const recoveryText = recoveryUrl.searchParams.get('text');
   const reference = recoveryText.match(/AVE-\d{8}-[A-Z0-9]+/)[0];
-  check(recoveryUrl.hostname === 'wa.me' && recoveryText.includes('guest@example.com'), `outage ${failureLang}: WhatsApp carries the failed request`);
+  check(recoveryUrl.hostname === 'wa.me' && recoveryText.includes('guest@example.com'), `outage ${failureLang}: WhatsApp includes original request for checking`);
+  check(recoveryText.includes('\n\n') && recoveryText.includes(reference), `outage ${failureLang}: WhatsApp enquiry preserves reference and original details`);
   check(recoveryText.includes(reference) && statusText.includes(reference), `outage ${failureLang}: recovery and error share a reference`);
   await submit.click();
   await failurePage.waitForTimeout(250);
