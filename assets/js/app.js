@@ -1830,7 +1830,7 @@
         submissionData.set("request_reference", requestId);
         submissionData.set("request_language", getActiveLanguage());
         submissionData.set("request_summary", lastRequestMessage);
-        if (!submissionTransport || typeof submissionTransport.sendEmail !== "function") {
+        if (!submissionTransport || typeof submissionTransport.submitNative !== "function") {
           if (status) {
             status.textContent = translate("contact.submitError");
           }
@@ -1838,27 +1838,16 @@
         }
         isSubmitting = true;
         setContactSubmitting(true);
-        submissionTransport.sendEmail(submissionData).then(function () {
-          pendingEmailRequestId = "";
-          isSubmitting = false;
-          setContactSubmitting(false);
-          showRequestSuccess("email", requestId);
-        }).catch(function (error) {
+        try {
+          submissionTransport.submitNative(submissionData, requestId, getActiveLanguage());
+        } catch (error) {
           isSubmitting = false;
           setContactSubmitting(false);
           if (status) {
-            var code = error && error.code || "EMAIL_NETWORK";
-            form.setAttribute("data-email-error", code);
-            var errorKey = code === "EMAIL_REJECTED" ? "contact.emailRejected" : "contact.emailUnavailable";
-            status.textContent = translate(errorKey) + " " + translate("contact.requestReference") + ": " + requestId;
+            status.textContent = translate("contact.submitError");
             status.classList.remove("is-success");
           }
-          var recoveryLink = form.querySelector("[data-email-recovery-whatsapp]");
-          if (emailRecovery && recoveryLink && typeof submissionTransport.buildWhatsAppUrl === "function") {
-            recoveryLink.href = submissionTransport.buildWhatsAppUrl(lastRequestMessage);
-            emailRecovery.hidden = false;
-          }
-        });
+        }
         return;
       }
 
@@ -1874,6 +1863,12 @@
       showRequestSuccess("whatsapp", requestId, whatsappUrl);
       window.open(whatsappUrl, "_blank", "noopener");
     });
+
+    // Only a redirect back from FormSubmit's successful native POST reaches this URL.
+    var sentReference = new URLSearchParams(window.location.search).get("sent");
+    if (/^AVE-\\d{8}-[A-Z0-9]+$/.test(String(sentReference || ""))) {
+      showRequestSuccess("email", sentReference);
+    }
   }
 
   function setupPartnerForm() {
