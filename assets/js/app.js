@@ -1850,7 +1850,7 @@
             var code = error && error.code || "EMAIL_NETWORK";
             form.setAttribute("data-email-error", code);
             var errorKey = code === "EMAIL_REJECTED" ? "contact.emailRejected" : "contact.emailUnavailable";
-            status.textContent = translate(errorKey) + " " + translate("contact.requestReference") + ": " + requestId;
+            status.textContent = translate(errorKey) + " " + translate("contact.requestReference") + ": " + requestId + " [" + code + (error && error.status ? " " + error.status : "") + "]";
             status.classList.remove("is-success");
           }
           var recoveryLink = form.querySelector("[data-email-recovery-whatsapp]");
