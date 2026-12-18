@@ -7,7 +7,7 @@ const issueToken = process.env.GITHUB_TOKEN;
 const issueApi = 'https://api.github.com/repos/' + repo + '/issues';
 const events = ['journey_page_viewed', 'request_page_reached', 'request_form_started',
   'request_type_selected', 'request_channel_selected', 'request_submit_attempt',
-  'request_completed'];
+  'request_completed', 'request_whatsapp_ready'];
 const fmt = new Intl.NumberFormat('ar-SA-u-nu-latn');
 const n = (v) => Number.isFinite(Number(v)) ? Number(v) : 0;
 const clean = (v) => String(v ?? '').replace(/[@!\[\]()\r\n|<>`]/g, ' ').slice(0, 90);
@@ -74,6 +74,20 @@ function table(lines, title, rows, label) {
   }
   lines.push('');
 }
+async function findMonitorIssue(state, headers, matches) {
+  for (let page = 1; ; page++) {
+    const response = await fetch(issueApi + '?state=' + state + '&per_page=100&page=' + page, {headers});
+    if (!response.ok) throw new Error('GitHub issues lookup HTTP ' + response.status);
+    const issues = await response.json();
+    if (!Array.isArray(issues)) throw new Error('Invalid GitHub issue list');
+    const match = issues.find(i => !i.pull_request && i.user?.login === 'github-actions[bot]' && matches(i));
+    if (match || issues.length < 100) return match;
+  }
+}
+function publicPage(value) {
+  return /^\/(?:[a-z-]+\.html|event-request\/|jeddah-picks\/(?:request\/)?)?$/.test(value)
+    ? value : 'مسار غير معروض';
+}
 async function notify(code, title, description) {
   if (!issueToken || !repo) throw new Error('Missing GitHub token/repository for alert');
   const key = '[Conan GA4][' + code + ']' + (code === 'request-event' ? '[' + yesterdayDate + ']' : '');
@@ -83,10 +97,7 @@ async function notify(code, title, description) {
     'X-GitHub-Api-Version': '2022-11-28'
   };
   // Deduplicate by stable alert code while an issue is open.
-  const existing = await fetch(issueApi + '?state=open&per_page=100', { headers });
-  if (!existing.ok) throw new Error('GitHub issues lookup HTTP ' + existing.status);
-  const issues = await existing.json();
-  if (issues.some((issue) => issue.title?.startsWith(key))) {
+  if (await findMonitorIssue('open', headers, i => i.title?.startsWith(key))) {
     console.log('Existing open alert: ' + code);
     return;
   }
@@ -165,7 +176,8 @@ async function main() {
   // Suppress tiny city groups to avoid unnecessarily exposing low-volume locations.
   table(report, 'المدن (3 مستخدمين نشطين أو أكثر)', pairs(cities, 'activeUsers', 3), 'المدينة');
   table(report, 'الأجهزة', pairs(devices, 'activeUsers'), 'الجهاز');
-  table(report, 'الصفحات الأكثر مشاهدة (حتى 8)', pairs(pages, 'screenPageViews'), 'المسار');
+  table(report, 'الصفحات الأكثر مشاهدة (حتى 8)', pairs(pages, 'screenPageViews').map(r => ({...r,label:publicPage(r.label)})), 'المسار');
+  report.push('تجهيز واتساب لا يثبت الإرسال. إكمال مسار البريد لا يثبت التسليم. اختيار القناة يُسجّل عند تغييرها فقط.', '');
   table(report, 'مؤشرات مسار الطلب (أحداث، لا تعادل عملاء مؤكدين)',
     events.map((label) => ({ label, value: funnelMap[label] || 0 })), 'الحدث');
   table(report, 'الجلسات حسب اليوم', pairs(daily, 'sessions'), 'تاريخ GA4');
@@ -196,6 +208,7 @@ async function main() {
       'رُصدت جلسات دون أي مشاهدة صفحة في الفترة؛ راجع تثبيت GA4 وموافقة التتبع.']);
   }
   if ((funnelMap.request_form_started || 0) >= 5 &&
+      (funnelMap.request_whatsapp_ready || 0) === 0 &&
       (funnelMap.request_completed || 0) === 0) {
     alerts.push(['form-dropoff', 'بدء نماذج دون اكتمال مرصود',
       'رُصدت خمسة أحداث بدء نموذج على الأقل خلال 7 أيام دون حدث إكمال. ' +
@@ -225,6 +238,10 @@ async function main() {
       try {
         const result = await ga4([dimension], ['eventCount'], 'yesterday', 'yesterday', completionFilter, 20);
         const rows = pairs(result, 'eventCount', 3);
+        for (const row of rows) {
+          if (dimension === 'pagePath' || dimension === 'landingPage') row.label = publicPage(row.label);
+          if (dimension === 'sessionSourceMedium' && !/^(google|bing|chatgpt(?:\.com)?|instagram|facebook|linkedin|tiktok|x|twitter|yahoo|duckduckgo|t\.co|l\.instagram\.com|\(direct\)) \/ (organic|referral|social|cpc|paid|email|\(none\))$/i.test(row.label)) row.label = 'غير معروض';
+        }
         details.push(label + ': ' + (rows.length ? rows.map(r => clean(r.label) + ' (' + num(r.value) + ')').join('؛ ') : 'غير متوفر'));
       } catch (error) {
         details.push(label + ': تعذر الاستعلام (' + clean(error.message) + ')');
@@ -248,12 +265,7 @@ async function main() {
     'X-GitHub-Api-Version': '2022-11-28',
     'Content-Type': 'application/json'
   };
-  const snapshotsResponse = await fetch(issueApi + '?state=all&per_page=100', {
-    headers: snapshotHeaders
-  });
-  if (!snapshotsResponse.ok) throw new Error('Daily report lookup HTTP ' + snapshotsResponse.status);
-  const snapshots = await snapshotsResponse.json();
-  const existingSnapshot = snapshots.find((issue) => issue.title === snapshotTitle);
+  const existingSnapshot = await findMonitorIssue('all', snapshotHeaders, i => i.title === snapshotTitle);
   if (!existingSnapshot) {
     const snapshot = await fetch(issueApi, {
       method: 'POST', headers: snapshotHeaders,

@@ -42,7 +42,7 @@ async function report(dimensions = ['dateHour','country','city','sessionDefaultC
   if (!response.ok) throw new Error('GA4 API HTTP ' + response.status);
   const data = await response.json();
   const rows = data.rows ?? [];
-  if (!data.metadata?.timeZone || (data.rowCount ?? 0) !== rows.length ||
+  if (data.metadata?.timeZone !== 'Asia/Riyadh' || (data.rowCount ?? 0) !== rows.length ||
       data.metadata.subjectToThresholding || data.metadata.dataLossFromOtherRow ||
       data.metadata.samplingMetadatas?.length ||
       metrics.some((name,i) => data.metricHeaders?.[i]?.name !== name) ||
@@ -53,10 +53,20 @@ async function report(dimensions = ['dateHour','country','city','sessionDefaultC
   return data;
 }
 async function existingIssueTitles() {
-  const response = await fetch(issuesUrl + '?state=all&sort=created&direction=desc&per_page=100', { headers });
-  if (!response.ok) throw new Error('GitHub issue lookup HTTP ' + response.status);
-  const issues = await response.json();
-  return new Set(issues.map((i) => i.title));
+  const titles = new Set();
+  // Only issues updated during the lookback can represent a newly observed hour.
+  const since = new Date(now.getTime() - 48 * 3600000).toISOString();
+  for (let page = 1; ; page++) {
+    const response = await fetch(issuesUrl + '?state=all&sort=created&direction=desc&per_page=100&since=' +
+      encodeURIComponent(since) + '&page=' + page, { headers });
+    if (!response.ok) throw new Error('GitHub issue lookup HTTP ' + response.status);
+    const issues = await response.json();
+    if (!Array.isArray(issues)) throw new Error('Invalid GitHub issue list');
+    for (const issue of issues) {
+      if (!issue.pull_request && issue.user?.login === 'github-actions[bot]') titles.add(issue.title);
+    }
+    if (issues.length < 100) return titles;
+  }
 }
 // Only publish conventional acquisition labels, never arbitrary campaign text.
 function publicSource(value) {
@@ -138,7 +148,7 @@ async function main() {
   }
   if (rows.some(r => expected.get(r.hour) !== r.sessions)) throw new Error('GA4 missing hourly total');
   console.log('GA4 hourly query succeeded; positive eligible hours: ' + rows.length);
-  const existing = await existingIssueTitles();
+  const existing = rows.length ? await existingIssueTitles() : new Set();
   const unseen = rows.filter((r) =>
     !existing.has('[Conan Visit][' + r.hour + '] زيارات موقع أفنتورا'));
   const { appendFileSync } = await import('node:fs');
@@ -157,7 +167,7 @@ async function main() {
     return;
   }
   // Limit catch-up alerts to three per run to prevent floods on first deployment.
-  for (const row of unseen.slice(-3)) await createIssue(row.hour, row.sessions, tz, row.breakdown, qualityByHour.get(row.hour));
+  for (const row of unseen.slice(0,3)) await createIssue(row.hour, row.sessions, tz, row.breakdown, qualityByHour.get(row.hour));
   console.log('Conan hourly visit check finished.');
 }
 main().catch((e) => { console.error(e.message); process.exitCode = 1; });

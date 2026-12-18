@@ -12,12 +12,6 @@
       if (dictionaries[lang]) dictionaries[lang][key] = value;
     }
 
-    setCopy("ar", "contact.successEmailTitle", "اكتملت خطوة الإرسال");
-    setCopy("ar", "contact.successEmailText", "احتفظ بالرقم المرجعي للمتابعة. لا يُعد هذا تأكيدًا للحجز أو لوصول البريد.");
-    setCopy("en", "contact.successEmailTitle", "Submission step complete");
-    setCopy("en", "contact.successEmailText", "Keep this reference for follow-up. This does not confirm a booking or email delivery.");
-    setCopy("es", "contact.successEmailTitle", "Paso de envío completado");
-    setCopy("es", "contact.successEmailText", "Guarda la referencia para el seguimiento. Esto no confirma la reserva ni la entrega del correo.");
 
     /* Arabic: grammar, address consistency and natural editorial phrasing. */
     setCopy("ar", "cta.description", "شاركنا المناسبة وعدد الضيوف والتاريخ المناسب، وسنصمم اتجاهًا واضحًا يناسب أولوياتك.");
@@ -58,7 +52,6 @@
     setCopy("es", "events.step1Title", "Definición inicial");
     setCopy("es", "services.s2Text", "Coordinación de la llegada y transición organizada del aeropuerto al vehículo y al alojamiento.");
     setCopy("es", "collection.thobeText", "El sastre visita al huésped para tomar medidas y elegir el tejido. La entrega puede coordinarse en menos de 24 horas una vez confirmada la disponibilidad.");
-    setCopy("es", "contact.errorEmail", "Introduce tu correo electrónico para enviar la solicitud de reserva por correo electrónico.");
     setCopy("es", "experiences.desertItem2", "Zona privada de descanso y hospitalidad");
 
     function normalizeArabic(value) {
@@ -832,7 +825,7 @@
     contactForm.addEventListener("input", observeFormStart, { passive: true });
     contactForm.addEventListener("change", observeFormStart);
 
-    contactForm.addEventListener("submit", function () {
+    contactForm.addEventListener("aventura:request-attempt", function () {
       var now = Date.now();
       var type = contactForm.querySelector("#type");
       var channel = contactForm.querySelector('input[name="submissionChannel"]:checked');
@@ -844,7 +837,13 @@
       }));
     });
 
-    contactForm.addEventListener("aventura:request-success", function () {
+    contactForm.addEventListener("aventura:request-success", function (signal) {
+      if (signal.detail && signal.detail.channel === "whatsapp") {
+        event("request_whatsapp_ready", Object.assign({}, requestJourneyParams(Date.now()), {
+          request_channel: "whatsapp"
+        }));
+        return;
+      }
       if (requestCompletedRecorded) return;
       requestCompletedRecorded = true;
       var now = Date.now();

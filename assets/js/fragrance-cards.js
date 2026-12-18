@@ -55,8 +55,8 @@
       privacyLink: "سياسة الخصوصية",
       send: "تسجيل الاهتمام",
       sending: "جارٍ الإرسال…",
-      success: "تم تسجيل اهتمامك. سنتواصل معك عند توفر العطر.",
-      error: "تعذر الإرسال الآن. حاول مرة أخرى بعد قليل.",
+      success: "أُرسل طلب الاهتمام. احتفظ بالمرجع.",
+      error: "تعذّر تأكيد الإرسال. احتفظ بالمرجع وتواصل معنا قبل إعادة الإرسال.",
       close: "إغلاق"
     },
     en: {
@@ -73,8 +73,8 @@
       privacyLink: "Privacy policy",
       send: "Register interest",
       sending: "Sending…",
-      success: "Your interest has been registered. We’ll contact you when the fragrance becomes available.",
-      error: "We couldn’t send this right now. Please try again shortly.",
+      success: "Interest submitted. Keep this reference.",
+      error: "Submission unconfirmed. Keep this reference and contact us before resending.",
       close: "Close"
     },
     es: {
@@ -91,8 +91,8 @@
       privacyLink: "Política de privacidad",
       send: "Registrar interés",
       sending: "Enviando…",
-      success: "Hemos registrado tu interés. Te contactaremos cuando la fragancia esté disponible.",
-      error: "No hemos podido enviarlo ahora. Inténtalo de nuevo en unos minutos.",
+      success: "Interés enviado. Guarda la referencia.",
+      error: "Envío sin confirmar. Guarda la referencia y contáctanos antes de volver a enviar.",
       close: "Cerrar"
     }
   };
@@ -209,6 +209,8 @@
 
     document.querySelectorAll("[data-fragrance-interest]").forEach(function (button) {
       button.addEventListener("click", function () {
+        if (submit.disabled) return;
+        reference = "";
         activeCard = cards[experienceId].find(function (card) { return card.id === button.getAttribute("data-fragrance-interest"); });
         if (!activeCard) return;
         fragranceField.value = displayName(activeCard);
@@ -229,9 +231,11 @@
       }
     });
 
+    var reference = "";
     form.addEventListener("submit", function (event) {
       event.preventDefault();
-      if (!activeCard) return;
+      if (!activeCard || submit.disabled) return;
+      if (!window.AVENTURA_FORM_RESPONSE) { status.textContent = t("error"); return; }
       if (!form.checkValidity()) {
         form.reportValidity();
         return;
@@ -242,26 +246,23 @@
       data.set("interest_consent", "yes");
       data.set("interest_consent_at", new Date().toISOString());
       data.set("interest_consent_version", "2026-08-15");
-      data.set("page", location.href);
+      data.set("page", location.origin + location.pathname);
       data.set("language", document.documentElement.lang || "");
       data.set("_subject", "اهتمام بعطر — " + displayName(activeCard));
       submit.disabled = true;
       submit.textContent = t("sending");
       status.textContent = "";
 
-      fetch(ENDPOINT, { method: "POST", headers: { Accept: "application/json" }, body: data })
-        .then(function (response) {
-          if (!response.ok) throw new Error("interest-submit-failed");
-          return response.json().catch(function () { return {}; });
-        })
-        .then(function (payload) {
-          if (payload && payload.success === false) throw new Error("interest-submit-rejected");
-          status.textContent = t("success");
+      reference = reference || window.AVENTURA_FORM_RESPONSE.reference();
+      window.AVENTURA_FORM_RESPONSE.send(ENDPOINT, data, reference)
+        .then(function () {
+          status.textContent = t("success") + " " + reference;
+          reference = "";
           trackInterest(activeCard);
           form.reset();
           fragranceField.value = displayName(activeCard);
         })
-        .catch(function () { status.textContent = t("error"); })
+        .catch(function () { status.textContent = t("error") + " " + reference; })
         .finally(function () {
           submit.disabled = false;
           submit.textContent = t("send");

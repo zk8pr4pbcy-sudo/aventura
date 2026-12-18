@@ -151,6 +151,8 @@ try {
 
   const page = await browser.newPage();
   await page.goto(baseUrl + '/contact.html', { waitUntil: 'domcontentloaded' });
+  const clock = await page.evaluate(() => window.AVENTURA_CONTACT_REQUEST_DATA.createRequestId({date:new Date('2026-12-18T23:00:00Z'), random:()=>0}));
+  check(clock === 'AVE-20261219-0000', 'Riyadh date after local midnight and fixed-size token');
   const invalid = await page.evaluate(() => {
     try {
       window.AVENTURA_CONTACT_SUBMISSION.submitNative(new FormData(), 'BAD-REFERENCE', 'ar');
@@ -160,6 +162,18 @@ try {
     }
   });
   check(invalid === 'EMAIL_INVALID_PAYLOAD', 'native: invalid request is blocked before navigation');
+  await page.evaluate(() => {
+    window.open = () => null;
+    document.querySelector('[data-contact-form]').requestSubmit();
+  });
+  const countEvent = name => page.evaluate(key=>(window.dataLayer||[]).filter(e=>e[1]===key).length,name);
+  check(await countEvent('request_submit_attempt') === 0, 'validation failures do not count as provider attempts');
+  const finalStep = await reachFinalStep(page);
+  await finalStep.locator('[name="submissionChannel"][value="whatsapp"]').check();
+  await finalStep.locator('[data-submit-channel-button]').click();
+  check(await countEvent('request_submit_attempt') === 1, 'valid handoff triggers one attempt');
+  check(await countEvent('request_whatsapp_ready') === 1, 'WhatsApp message prepared');
+  check(await countEvent('request_completed') === 0, 'WhatsApp handoff never counts as email completion');
   await page.close();
 } finally {
   await browser.close();

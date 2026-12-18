@@ -41,13 +41,13 @@
       pickup: "موقع الاستلام أو الفندق",
       notes: "ملاحظة قصيرة",
       submit: "أرسل طلب التنسيق",
-      successTitle: "تم استلام طلبك",
-      successText: "سنراجع الفعالية والخدمات المطلوبة ثم نتواصل معك.",
+      successTitle: "اكتملت خطوة الإرسال",
+      successText: "احتفظ بالمرجع للمتابعة. لا يُعد الإرسال تأكيدًا للحجز.",
       consent: "أوافق على معالجة بياناتي لغرض مراجعة طلبي والتواصل معي وفق ",
       privacy: "سياسة الخصوصية",
       servicesError: "اختر خدمة واحدة على الأقل.",
       sending: "جارٍ إرسال الطلب…",
-      sendError: "تعذر إرسال الطلب الآن. حاول مرة أخرى.",
+      sendError: "تعذّر تأكيد الإرسال. احتفظ بالمرجع وتواصل معنا قبل إعادة الإرسال.",
       selectDate: "اختر اليوم"
     },
     en: {
@@ -79,13 +79,13 @@
       pickup: "Pickup area or hotel",
       notes: "Short note",
       submit: "Send coordination request",
-      successTitle: "Your request has been received",
-      successText: "We will review the event and requested services, then contact you.",
+      successTitle: "Submission step complete",
+      successText: "Keep the reference for follow-up. Submission does not confirm a booking.",
       consent: "I agree that Aventura may process my data to review my request and contact me under the ",
       privacy: "Privacy Policy",
       servicesError: "Choose at least one service.",
       sending: "Sending your request…",
-      sendError: "We could not send the request right now. Please try again.",
+      sendError: "Submission unconfirmed. Keep this reference and contact us before resending.",
       selectDate: "Choose a date"
     },
     es: {
@@ -117,13 +117,13 @@
       pickup: "Zona de recogida u hotel",
       notes: "Nota breve",
       submit: "Enviar solicitud",
-      successTitle: "Hemos recibido tu solicitud",
-      successText: "Revisaremos el evento y los servicios solicitados y nos pondremos en contacto contigo.",
+      successTitle: "Paso de envío completado",
+      successText: "Guarda la referencia para el seguimiento. El envío no confirma una reserva.",
       consent: "Acepto que Aventura trate mis datos para revisar mi solicitud y ponerse en contacto conmigo conforme a la ",
       privacy: "Política de privacidad",
       servicesError: "Elige al menos un servicio.",
       sending: "Enviando tu solicitud…",
-      sendError: "No pudimos enviar la solicitud ahora. Inténtalo de nuevo.",
+      sendError: "Envío sin confirmar. Guarda la referencia y contáctanos antes de volver a enviar.",
       selectDate: "Elige una fecha"
     }
   };
@@ -337,6 +337,7 @@
   }
 
   function wireForm(form, event, lang) {
+    var reference = "";
     form.addEventListener("submit", function (submitEvent) {
       submitEvent.preventDefault();
       var copy = COPY[lang] || COPY.ar;
@@ -370,33 +371,32 @@
 
       var payload = new FormData(form);
       payload.append("_subject", "Aventura Jeddah picks request — " + localized(event.title, "en"));
-      payload.append("_url", root.location.href);
+      payload.append("_url", root.location.origin + root.location.pathname);
       var email = form.querySelector('[name="email"]');
       if (email && email.value.trim()) payload.append("_replyto", email.value.trim());
 
       var status = document.querySelector("[data-jpr-status]");
       var button = document.querySelector("[data-jpr-submit]");
+      if (form.hidden || (button && button.disabled)) return;
+      if (!window.AVENTURA_FORM_RESPONSE) { if (status) status.textContent = copy.sendError; return; }
       if (status) status.textContent = copy.sending;
       if (button) button.disabled = true;
 
-      root.fetch(ENDPOINT, {
-        method: "POST",
-        headers: { Accept: "application/json" },
-        body: payload
-      }).then(function (response) {
-        return response.json().catch(function () { return {}; }).then(function (body) {
-          if (!response.ok || body.success === false || body.success === "false") throw new Error("submit failed");
-          return body;
-        });
-      }).then(function () {
+      reference = reference || window.AVENTURA_FORM_RESPONSE.reference();
+      window.AVENTURA_FORM_RESPONSE.send(ENDPOINT, payload, reference).then(function () {
         form.hidden = true;
         var success = document.querySelector("[data-jpr-success]");
-        if (success) success.hidden = false;
+        if (success) {
+          var label = document.createElement("bdi");
+          label.textContent = reference;
+          success.appendChild(label);
+          success.hidden = false;
+        }
         if (typeof root.gtag === "function") {
           root.gtag("event", "jeddah_pick_request_submit", { event_id: event.id });
         }
       }).catch(function () {
-        if (status) status.textContent = copy.sendError;
+        if (status) status.textContent = copy.sendError + " " + reference;
         if (button) button.disabled = false;
       });
     });

@@ -58,10 +58,10 @@
       submit: "أرسل طلب تنسيق التجربة",
       sending: "جارٍ إرسال الطلب…",
       responseNote: "يراجع فريق أفنتورا الطلب ثم يتواصل معك لتأكيد التوفر والتفاصيل.",
-      successTitle: "تم استلام طلبك",
-      successText: "وصل طلب تنسيق الفعالية إلى أفنتورا. سنراجع التوفر والخدمات المطلوبة ثم نتواصل معك.",
+      successTitle: "اكتملت خطوة الإرسال",
+      successText: "احتفظ بالمرجع للمتابعة. لا يُعد الإرسال تأكيدًا للحجز.",
       returnHome: "العودة للرئيسية",
-      sendError: "تعذر إرسال الطلب الآن. تحقق من الاتصال وحاول مرة أخرى."
+      sendError: "تعذّر تأكيد الإرسال. احتفظ بالمرجع وتواصل معنا قبل إعادة الإرسال."
     },
     en: {
       metaTitle: "Plan around the event | Aventura",
@@ -109,10 +109,10 @@
       submit: "Send coordination request",
       sending: "Sending your request…",
       responseNote: "Aventura reviews the request and then contacts you to confirm availability and details.",
-      successTitle: "Your request has been received",
-      successText: "Your event coordination request reached Aventura. We will review availability and the requested services, then contact you.",
+      successTitle: "Submission step complete",
+      successText: "Keep the reference for follow-up. Submission does not confirm a booking.",
       returnHome: "Return home",
-      sendError: "We could not send the request right now. Check your connection and try again."
+      sendError: "Submission unconfirmed. Keep this reference and contact us before resending."
     },
     es: {
       metaTitle: "Organiza tu experiencia alrededor del evento | Aventura",
@@ -160,10 +160,10 @@
       submit: "Enviar solicitud de coordinación",
       sending: "Enviando tu solicitud…",
       responseNote: "Aventura revisará la solicitud y después se pondrá en contacto contigo para confirmar disponibilidad y detalles.",
-      successTitle: "Hemos recibido tu solicitud",
-      successText: "Tu solicitud de coordinación del evento ha llegado a Aventura. Revisaremos la disponibilidad y los servicios solicitados y nos pondremos en contacto contigo.",
+      successTitle: "Paso de envío completado",
+      successText: "Guarda la referencia para el seguimiento. El envío no confirma una reserva.",
       returnHome: "Volver al inicio",
-      sendError: "No pudimos enviar la solicitud ahora. Comprueba tu conexión e inténtalo de nuevo."
+      sendError: "Envío sin confirmar. Guarda la referencia y contáctanos antes de volver a enviar."
     }
   };
 
@@ -342,7 +342,7 @@
     var email = form.querySelector('[name="email"]');
     setHidden(form, "_subject", "Aventura curated event request — " + localized(event.title, "en"));
     setHidden(form, "_replyto", email ? email.value.trim() : "");
-    setHidden(form, "_url", window.location.href);
+    setHidden(form, "_url", window.location.origin + window.location.pathname);
     setHidden(form, "request_language", lang);
     setHidden(form, "event_id", event.id);
     setHidden(form, "event_title", localized(event.title, lang));
@@ -369,6 +369,7 @@
       }
     });
 
+    var reference = "";
     form.addEventListener("submit", function (submitEvent) {
       var lang = currentLanguage();
       var copy = COPY[lang] || COPY.ar;
@@ -384,27 +385,25 @@
       }
 
       var payload = preparePayload(form, event, lang);
-      if (!window.fetch) return;
-
       submitEvent.preventDefault();
+      if (form.hidden || form.getAttribute("aria-busy") === "true") return;
+      if (!window.AVENTURA_FORM_RESPONSE) { setFormStatus(form, copy.sendError, true); return; }
+
       form.setAttribute("aria-busy", "true");
       var button = form.querySelector("[data-event-submit]");
       if (button) button.disabled = true;
       setFormStatus(form, copy.sending, false);
 
-      window.fetch(FORM_SUBMIT_ENDPOINT, {
-        method: "POST",
-        headers: { Accept: "application/json" },
-        body: payload
-      }).then(function (response) {
-        return response.json().catch(function () { return {}; }).then(function (body) {
-          if (!response.ok || body.success === false || body.success === "false") throw new Error("FormSubmit rejected request");
-          return body;
-        });
-      }).then(function () {
+      reference = reference || window.AVENTURA_FORM_RESPONSE.reference();
+      window.AVENTURA_FORM_RESPONSE.send(FORM_SUBMIT_ENDPOINT, payload, reference).then(function () {
         form.hidden = true;
         var success = rootElement.querySelector("[data-event-success]");
-        if (success) success.hidden = false;
+        if (success) {
+          var label = document.createElement("bdi");
+          label.textContent = reference;
+          success.appendChild(label);
+          success.hidden = false;
+        }
         if (typeof window.gtag === "function") {
           window.gtag("event", "curated_event_request_submit", {
             event_id: event.id,
@@ -414,7 +413,7 @@
       }).catch(function () {
         form.setAttribute("aria-busy", "false");
         if (button) button.disabled = false;
-        setFormStatus(form, copy.sendError, true);
+        setFormStatus(form, copy.sendError + " " + reference, true);
       });
     });
   }

@@ -6,7 +6,11 @@
     var date = options.date instanceof Date ? options.date : new Date();
     var randomValue = typeof options.random === "function" ? options.random() : Math.random();
     var token = Number(randomValue).toString(36).slice(2, 6).toUpperCase();
-    return "AVE-" + date.toISOString().slice(0, 10).replace(/-/g, "") + "-" + token;
+    var day = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Riyadh", year: "numeric", month: "2-digit", day: "2-digit"
+    }).formatToParts(date);
+    function part(name) { return day.find(function (p) { return p.type === name; }).value; }
+    return "AVE-" + part("year") + part("month") + part("day") + "-" + token.padEnd(4, "0");
   }
 
   function buildMessage(options) {

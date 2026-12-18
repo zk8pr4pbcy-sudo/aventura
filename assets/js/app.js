@@ -1749,9 +1749,9 @@
         status.classList.remove("is-success");
       }
       if (window.AVENTURA_TRACK) {
-        window.AVENTURA_TRACK(isEmail ? "request_submitted" : "request_ready", { requestId: requestId, requestType: typeField ? typeField.value : "", submissionChannel: submissionChannel });
+        window.AVENTURA_TRACK(isEmail ? "request_submitted" : "request_ready", { requestType: typeField ? typeField.value : "", submissionChannel: submissionChannel });
       }
-      form.dispatchEvent(new CustomEvent("aventura:request-success"));
+      form.dispatchEvent(new CustomEvent("aventura:request-success", { detail: { channel: submissionChannel } }));
     }
 
     form.addEventListener("click", function (event) {
@@ -1843,7 +1843,7 @@
         var submissionData = new FormData(form);
         submissionData.set("_subject", translate("contact.emailSubject") + " · " + requestId);
         submissionData.set("_replyto", email);
-        submissionData.set("_url", window.location.href.split("#")[0]);
+        submissionData.set("_url", window.location.origin + window.location.pathname);
         submissionData.set("request_reference", requestId);
         submissionData.set("request_language", getActiveLanguage());
         submissionData.set("request_summary", lastRequestMessage);
@@ -1857,6 +1857,7 @@
         setContactSubmitting(true);
         try {
           rememberAttempt(requestId);
+          form.dispatchEvent(new CustomEvent("aventura:request-attempt"));
           submissionTransport.submitNative(submissionData, requestId, getActiveLanguage());
         } catch (error) {
           consumeAttempt(requestId);
@@ -1879,8 +1880,18 @@
       var whatsappUrl = submissionTransport.buildWhatsAppUrl(lastRequestMessage);
       var previousEmailRecovery = form.querySelector("[data-email-recovery]");
       if (previousEmailRecovery) previousEmailRecovery.hidden = true;
+      form.dispatchEvent(new CustomEvent("aventura:request-attempt"));
       showRequestSuccess("whatsapp", requestId, whatsappUrl);
       window.open(whatsappUrl, "_blank", "noopener");
+    });
+
+    // Native POST may leave a disabled button in the back-forward cache.
+    window.addEventListener("pageshow", function (event) {
+      if (!event.persisted || !isSubmitting) return;
+      isSubmitting = false;
+      setContactSubmitting(false);
+      var status = form.querySelector("[data-form-status]");
+      if (status) status.textContent = translate("contact.checkBeforeRetry") + " " + pendingEmailRequestId;
     });
 
     // A browser return correlates an attempt, never inbox delivery.
