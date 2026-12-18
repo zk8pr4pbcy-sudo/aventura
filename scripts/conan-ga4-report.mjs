@@ -10,7 +10,7 @@ const events = ['journey_page_viewed', 'request_page_reached', 'request_form_sta
   'request_completed'];
 const fmt = new Intl.NumberFormat('ar-SA-u-nu-latn');
 const n = (v) => Number.isFinite(Number(v)) ? Number(v) : 0;
-const clean = (v) => String(v ?? '').replace(/[\r\n|<>`]/g, ' ').slice(0, 90);
+const clean = (v) => String(v ?? '').replace(/[@!\[\]()\r\n|<>`]/g, ' ').slice(0, 90);
 const num = (v) => fmt.format(n(v));
 const reportDate = (offsetDays) => { const d = new Date(Date.now() + offsetDays * 86400000); return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Riyadh', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d); };
 const yesterdayDate = reportDate(-1);
@@ -25,6 +25,7 @@ async function ga4(dimensions, metrics, startDate, endDate, filter, limit = 10) 
     limit: String(limit),
     keepEmptyRows: false
   };
+  if (dimensions.length) body.orderBys = [{metric:{metricName:metrics[0]},desc:true}];
   if (filter) body.dimensionFilter = filter;
   const url = 'https://analyticsdata.googleapis.com/v1beta/properties/' +
     property + ':runReport';
@@ -35,7 +36,20 @@ async function ga4(dimensions, metrics, startDate, endDate, filter, limit = 10) 
       headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
       body: JSON.stringify(body)
     });
-    if (response.ok) return response.json();
+    if (response.ok) {
+      const data = await response.json();
+      const rows = data.rows ?? [];
+      const meta = data.metadata;
+      if (meta?.timeZone !== 'Asia/Riyadh' || meta.subjectToThresholding ||
+          meta.dataLossFromOtherRow || meta.samplingMetadatas?.length ||
+          (!dimensions.length && rows.length !== 1) ||
+          rows.length !== Math.min(limit, data.rowCount ?? 0) ||
+          metrics.some((name,i) => data.metricHeaders?.[i]?.name !== name) ||
+          rows.some(r => metrics.some((_,i) => !/^\d+(?:\.\d+)?$/.test(r.metricValues?.[i]?.value)))) {
+        throw new Error('Incomplete, restricted or unexpected GA4 response');
+      }
+      return data;
+    }
     if (![429, 500, 502, 503, 504].includes(response.status) || attempt) break;
     await new Promise((resolve) => setTimeout(resolve, 1500));
   }
@@ -114,6 +128,11 @@ async function main() {
   const dailySessions = pairs(daily, 'sessions').reduce((sum, row) => sum + row.value, 0);
   const yesterdayDailySessions = pairs(yesterdayDaily, 'sessions').reduce((sum, row) => sum + row.value, 0);
   const consistencyOk = dailySessions === sessions && yesterdayDailySessions === yesterdaySessions;
+  if (!consistencyOk) {
+    if (process.env.CONAN_DRY_RUN !== 'true') await notify('report-mismatch',
+      'اختلاف نتائج استعلامات GA4', 'أوقف نشر التقرير حتى تتطابق إجماليات الجلسات مع مجموع الأيام.');
+    throw new Error('GA4 totals disagree. Snapshot withheld.');
+  }
   const funnelRows = pairs(funnel, 'eventCount');
   const funnelMap = Object.fromEntries(funnelRows.map((x) => [x.label, x.value]));
   const report = [
@@ -146,7 +165,7 @@ async function main() {
   // Suppress tiny city groups to avoid unnecessarily exposing low-volume locations.
   table(report, 'المدن (3 مستخدمين نشطين أو أكثر)', pairs(cities, 'activeUsers', 3), 'المدينة');
   table(report, 'الأجهزة', pairs(devices, 'activeUsers'), 'الجهاز');
-  table(report, 'الصفحات الأكثر مشاهدة', pairs(pages, 'screenPageViews'), 'المسار');
+  table(report, 'الصفحات الأكثر مشاهدة (حتى 8)', pairs(pages, 'screenPageViews'), 'المسار');
   table(report, 'مؤشرات مسار الطلب (أحداث، لا تعادل عملاء مؤكدين)',
     events.map((label) => ({ label, value: funnelMap[label] || 0 })), 'الحدث');
   table(report, 'الجلسات حسب اليوم', pairs(daily, 'sessions'), 'تاريخ GA4');
@@ -162,10 +181,6 @@ async function main() {
   console.log('Conan GA4 aggregate report succeeded. Open the job summary.');
   const dryRun = process.env.CONAN_DRY_RUN === 'true';
   const alerts = [];
-  if (!consistencyOk) {
-    alerts.push(['report-mismatch', 'اختلاف نتائج استعلامات GA4',
-      'مجموع الجلسات اليومية لا يطابق إجمالي التقرير. راجع الفلاتر ونطاق التواريخ وتوقيت GA4 وسجل التشغيل.']);
-  }
   if (previousSessions >= 20 && sessions <= previousSessions * 0.5) {
     alerts.push(['traffic-drop', 'انخفاض كبير في الزيارات',
       'انخفضت الجلسات في آخر 7 أيام بنسبة 50% أو أكثر مقارنة بالأسبوع السابق. ' +
@@ -194,9 +209,9 @@ async function main() {
   const completionCount = pairs(completedYesterday, 'eventCount').reduce((sum, row) => sum + row.value, 0);
   if (completionCount > 0) {
     const details = [
-      'تاريخ النشاط: ' + yesterdayDate + ' (تاريخ GA4؛ توقيت الخاصية يحتاج تحققًا).',
+      'تاريخ النشاط: ' + yesterdayDate + ' (تاريخ GA4؛ توقيت الرياض).',
       'عدد أحداث الإكمال: ' + num(completionCount) + ' (ليس عدد الحجوزات أو الأشخاص).',
-      'التفاصيل التالية تخص أحداث الإكمال المجمّعة فقط؛ لا تمثل مسار زائر فردي.'
+      'تُحجب الفئات التي تقل عن ثلاثة أحداث. التفاصيل التالية تخص أحداث الإكمال المجمّعة فقط؛ لا تمثل مسار زائر فردي.'
     ];
     const completionFilter = { filter: { fieldName: 'eventName',
       stringFilter: { matchType: 'EXACT', value: 'request_completed' } } };
@@ -209,7 +224,7 @@ async function main() {
     ]) {
       try {
         const result = await ga4([dimension], ['eventCount'], 'yesterday', 'yesterday', completionFilter, 20);
-        const rows = pairs(result, 'eventCount');
+        const rows = pairs(result, 'eventCount', 3);
         details.push(label + ': ' + (rows.length ? rows.map(r => clean(r.label) + ' (' + num(r.value) + ')').join('؛ ') : 'غير متوفر'));
       } catch (error) {
         details.push(label + ': تعذر الاستعلام (' + clean(error.message) + ')');

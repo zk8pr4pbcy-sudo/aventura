@@ -12,6 +12,13 @@
       if (dictionaries[lang]) dictionaries[lang][key] = value;
     }
 
+    setCopy("ar", "contact.successEmailTitle", "اكتملت خطوة الإرسال");
+    setCopy("ar", "contact.successEmailText", "احتفظ بالرقم المرجعي للمتابعة. لا يُعد هذا تأكيدًا للحجز أو لوصول البريد.");
+    setCopy("en", "contact.successEmailTitle", "Submission step complete");
+    setCopy("en", "contact.successEmailText", "Keep this reference for follow-up. This does not confirm a booking or email delivery.");
+    setCopy("es", "contact.successEmailTitle", "Paso de envío completado");
+    setCopy("es", "contact.successEmailText", "Guarda la referencia para el seguimiento. Esto no confirma la reserva ni la entrega del correo.");
+
     /* Arabic: grammar, address consistency and natural editorial phrasing. */
     setCopy("ar", "cta.description", "شاركنا المناسبة وعدد الضيوف والتاريخ المناسب، وسنصمم اتجاهًا واضحًا يناسب أولوياتك.");
     setCopy("ar", "home.expDescription", "أربعة عوالم خاصة، يُصمَّم كلٌ منها حول ضيوفك ووقتك ونوع اليوم الذي ترغب في صنعه.");
@@ -353,7 +360,7 @@
   var analyticsCopy = {
     ar: {
       title: "ملفات تعريف الارتباط",
-      noticeText: "نستخدم ملفات تعريف الارتباط لتشغيل الموقع وقياس أدائه وتحسينه. تعرف على التفاصيل وخيار إيقاف تحليلات الموقع من سياسة الخصوصية.",
+      noticeText: "نستخدم ملفات الارتباط للتشغيل والقياس. يمكنك إيقاف التحليلات من سياسة الخصوصية.",
       noticeDismiss: "حسنًا",
       preferencesTitle: "تحليلات الموقع",
       preferencesText: "نستخدم تحليلات الموقع لفهم الصفحات والميزات المستخدمة وتحسين التجربة. يمكنك إيقافها في أي وقت؛ وعند الإيقاف لن تُرسل زياراتك وتفاعلاتك الجديدة إلى Google Analytics.",
@@ -363,7 +370,7 @@
     },
     en: {
       title: "Cookies & privacy",
-      noticeText: "We use cookies to operate the website, measure its performance and improve it. See the privacy policy for details and the option to disable website analytics.",
+      noticeText: "We use cookies for site functions and analytics. You can disable analytics in our privacy policy.",
       noticeDismiss: "Got it",
       preferencesTitle: "Website analytics",
       preferencesText: "We use website analytics to understand the pages and features people use and to improve the experience. You can disable it at any time; once disabled, new visits and interactions will not be sent to Google Analytics.",
@@ -373,7 +380,7 @@
     },
     es: {
       title: "Cookies y privacidad",
-      noticeText: "Usamos cookies para que el sitio funcione, medir su rendimiento y mejorarlo. Consulta la Política de privacidad para conocer los detalles y la opción de desactivar la analítica del sitio.",
+      noticeText: "Usamos cookies de funcionamiento y análisis. Puedes desactivar el análisis en la política de privacidad.",
       noticeDismiss: "Entendido",
       preferencesTitle: "Analítica del sitio",
       preferencesText: "Usamos la analítica del sitio para comprender las páginas y funciones utilizadas y mejorar la experiencia. Puedes desactivarla en cualquier momento; al hacerlo, las nuevas visitas e interacciones dejarán de enviarse a Google Analytics.",
@@ -639,8 +646,11 @@
       window.dataLayer.push(arguments);
     };
     window.gtag("js", new Date());
+    var analyticsPage = new URL(location.href);
+    analyticsPage.searchParams.delete("sent");
     window.gtag("config", MEASUREMENT_ID, {
       send_page_view: true,
+      page_location: analyticsPage.href,
       allow_google_signals: false,
       allow_ad_personalization_signals: false
     });
@@ -664,6 +674,7 @@
     var style = document.createElement("style");
     style.id = "aventura-analytics-consent-styles";
     style.textContent = ".aventura-analytics-consent{position:fixed;z-index:9999;inset-inline:18px;bottom:18px;max-width:720px;margin-inline:auto;padding:18px;border:1px solid rgba(10,42,67,.18);border-radius:18px;background:#fffdf8;color:#0a2a43;box-shadow:0 18px 54px rgba(4,18,30,.22)}.aventura-analytics-consent h2{margin:0;font-size:1.08rem}.aventura-analytics-consent p{margin:.55rem 0 0;line-height:1.55}.aventura-analytics-consent a{color:#0a2a43;font-weight:700}.aventura-analytics-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}.aventura-analytics-actions button{min-height:42px;padding:0 16px;border-radius:999px;border:1px solid #0a2a43;background:#0a2a43;color:#fff;font:inherit;font-weight:700;cursor:pointer}.aventura-analytics-actions .is-secondary{background:transparent;color:#0a2a43}@media(max-width:560px){.aventura-analytics-consent{inset-inline:12px;bottom:12px;padding:16px}.aventura-analytics-actions{display:grid;grid-template-columns:1fr}.aventura-analytics-actions button{width:100%}}";
+    style.textContent += '[data-aventura-banner-mode="notice"]{font-size:.875rem;padding:14px;display:grid;grid-template-columns:1fr auto;column-gap:12px;align-items:center}[data-aventura-banner-mode="notice"] h2{font-size:.94rem}[data-aventura-banner-mode="notice"] p{margin:4px 0 0;grid-column:1}[data-aventura-banner-mode="notice"] .aventura-analytics-actions{grid-column:2;grid-row:1/4;margin:0}';
     document.head.appendChild(style);
   }
 
@@ -685,7 +696,7 @@
     analyticsBanner.appendChild(createAnalyticsElement("h2", "", current.preferencesTitle));
     analyticsBanner.appendChild(createAnalyticsElement("p", "", current.preferencesText));
     var policy = document.createElement("a");
-    policy.href = "privacy.html";
+    policy.href = "/privacy.html?lang=" + analyticsLanguage();
     policy.textContent = current.policy;
     var policyWrap = createAnalyticsElement("p", "");
     policyWrap.appendChild(policy);
@@ -725,7 +736,7 @@
     analyticsBanner.appendChild(createAnalyticsElement("h2", "", current.title));
     analyticsBanner.appendChild(createAnalyticsElement("p", "", current.noticeText));
     var policy = document.createElement("a");
-    policy.href = "privacy.html";
+    policy.href = "/privacy.html?lang=" + analyticsLanguage();
     policy.textContent = current.policy;
     var policyWrap = createAnalyticsElement("p", "");
     policyWrap.appendChild(policy);
@@ -766,7 +777,7 @@
   } else {
     initializeAnalytics();
   }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", showCookieNotice, { once: true });
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { showCookieNotice(); }, { once: true });
   else showCookieNotice();
 
   function event(name, params) {
@@ -804,7 +815,7 @@
     var href = String(link.getAttribute("href") || "");
     if (/wa\.me|whatsapp/i.test(href)) {
       event("whatsapp_click", {
-        link_url: link.href || href,
+        link_url: "https://wa.me/",
         page_path: location.pathname,
         page_language: document.documentElement.lang || ""
       });

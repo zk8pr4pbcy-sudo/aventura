@@ -1676,6 +1676,23 @@
     updateSubmissionChannel();
     var lastRequestMessage = "";
     var pendingEmailRequestId = "";
+    var returnKey = "aventura_email_return_v1";
+    function rememberAttempt(id) {
+      try {
+        sessionStorage.setItem(returnKey, JSON.stringify({
+          id: id, time: Date.now(), type: typeField ? typeField.value : ""
+        }));
+      } catch (_) { /* Do not block a request when browser storage is disabled. */ }
+    }
+    function consumeAttempt(id) {
+      try {
+        var pending = JSON.parse(sessionStorage.getItem(returnKey) || "null");
+        if (!pending || pending.id !== id) return null;
+        sessionStorage.removeItem(returnKey);
+        var age = Date.now() - pending.time;
+        return age >= 0 && age < 30 * 60 * 1000 ? pending : null;
+      } catch (_) { return null; }
+    }
     var isSubmitting = false;
     var contactRequestData = window.AVENTURA_CONTACT_REQUEST_DATA;
     if (!contactRequestData || typeof contactRequestData.createRequestId !== "function" || typeof contactRequestData.buildMessage !== "function") {
@@ -1839,8 +1856,10 @@
         isSubmitting = true;
         setContactSubmitting(true);
         try {
+          rememberAttempt(requestId);
           submissionTransport.submitNative(submissionData, requestId, getActiveLanguage());
         } catch (error) {
+          consumeAttempt(requestId);
           isSubmitting = false;
           setContactSubmitting(false);
           if (status) {
@@ -1864,10 +1883,24 @@
       window.open(whatsappUrl, "_blank", "noopener");
     });
 
-    // Only a redirect back from FormSubmit's successful native POST reaches this URL.
+    // A browser return correlates an attempt, never inbox delivery.
     var sentReference = new URLSearchParams(window.location.search).get("sent");
     if (/^AVE-\d{8}-[A-Z0-9]+$/.test(String(sentReference || ""))) {
-      showRequestSuccess("email", sentReference);
+      var attempt = consumeAttempt(sentReference);
+      if (attempt) {
+        if (typeField && attempt.type) typeField.value = attempt.type;
+        showRequestSuccess("email", sentReference);
+      } else {
+        var message = form.querySelector("[data-form-status]");
+        if (message) {
+          message.textContent = {
+            ar: "تعذّر التحقق من حالة الطلب. تواصل معنا بالرقم المرجعي قبل إعادة الإرسال.",
+            en: "We could not verify this request. Contact us with the reference before resending.",
+            es: "No se pudo verificar la solicitud. Contáctanos con la referencia antes de volver a enviarla."
+          }[getActiveLanguage()] + " " + sentReference;
+          message.hidden = false;
+        }
+      }
     }
   }
 

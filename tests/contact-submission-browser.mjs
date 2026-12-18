@@ -140,6 +140,12 @@ try {
     check(await page.locator('[data-request-success]').isVisible(), 'native ' + language + ': success appears on provider return');
     check((await page.locator('[data-form-status]').textContent() || '').trim() === '', 'native ' + language + ': no misleading email network error');
     check(pageErrors.length === 0, 'native ' + language + ': no uncaught JavaScript error');
+    const completions = () => page.evaluate(() => (window.dataLayer || []).filter(e => e[1] === 'request_completed').length);
+    check(await completions() === 1, language + ': one completion on correlated redirect');
+    await page.reload();
+    check(await completions() === 0 && await page.locator('[data-request-success]').isHidden(), language + ': reload cannot replay completion');
+    await page.goto(baseUrl + '/contact.html?sent=AVE-20261218-UNKNOWN&lang=' + language);
+    check(await completions() === 0 && await page.locator('[data-request-success]').isHidden(), language + ': unrelated reference ignored');
     await page.close();
   }
 

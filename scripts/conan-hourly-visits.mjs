@@ -40,7 +40,17 @@ async function report(dimensions = ['dateHour','country','city','sessionDefaultC
     }
   );
   if (!response.ok) throw new Error('GA4 API HTTP ' + response.status);
-  return response.json();
+  const data = await response.json();
+  const rows = data.rows ?? [];
+  if (!data.metadata?.timeZone || (data.rowCount ?? 0) !== rows.length ||
+      data.metadata.subjectToThresholding || data.metadata.dataLossFromOtherRow ||
+      data.metadata.samplingMetadatas?.length ||
+      metrics.some((name,i) => data.metricHeaders?.[i]?.name !== name) ||
+      rows.some(row => !/^\d{10}$/.test(row.dimensionValues?.[0]?.value) ||
+        metrics.some((_,i) => !/^\d+(?:\.\d+)?$/.test(row.metricValues?.[i]?.value)))) {
+    throw new Error('Incomplete or restricted hourly GA4 response');
+  }
+  return data;
 }
 async function existingIssueTitles() {
   const response = await fetch(issuesUrl + '?state=all&sort=created&direction=desc&per_page=100', { headers });
@@ -48,13 +58,18 @@ async function existingIssueTitles() {
   const issues = await response.json();
   return new Set(issues.map((i) => i.title));
 }
+// Only publish conventional acquisition labels, never arbitrary campaign text.
+function publicSource(value) {
+  return /^(?:google|bing|chatgpt(?:\.com)?|instagram|facebook|linkedin|tiktok|x|twitter|yahoo|duckduckgo|t\.co|l\.instagram\.com|\(direct\)) \/ (?:organic|referral|social|cpc|paid|email|\(none\))$/i.test(value)
+    ? value : 'غير معروض';
+}
 async function createIssue(key, count, tz, breakdown, quality) {
   const title = '[Conan Visit][' + key + '] زيارات موقع أفنتورا';
   const body = [
     'رصد كونان زيارات للموقع في ساعة مكتملة وفق توقيت Google Analytics.',
     '',
     '**الساعة (توقيت GA4):** ' + key.slice(0,4) + '-' + key.slice(4,6) +
-      '-' + key.slice(6,8) + '، ' + key.slice(8,10) + ':00–:59',
+      '-' + key.slice(6,8) + '، ' + key.slice(8,10) + ':00–' + key.slice(8,10) + ':59',
     '**المنطقة الزمنية:** ' + tz,
     '**الجلسات المرصودة:** ' + count,
     '',
@@ -67,7 +82,7 @@ async function createIssue(key, count, tz, breakdown, quality) {
     '### الموقع الجغرافي ومصدر الزيارة (بيانات مجمعة)',
     '| الدولة | المدينة | القناة | المصدر / الوسيط | الجلسات |',
     '| --- | --- | --- | --- | ---: |',
-    ...breakdown.map(r => '| ' + [r.country,r.city,r.channel,r.source].map(v => String(v).replace(/[|\r\n<>`]/g,' ').slice(0,80)).join(' | ') + ' | ' + r.sessions + ' |'),
+    ...breakdown.map(r => '| ' + [r.country,r.sessions >= 3 ? r.city : "محجوبة",r.channel,publicSource(r.source)].map(v => String(v).replace(/[@!\[\]()|\r\n<>`]/g,' ').slice(0,80)).join(' | ') + ' | ' + r.sessions + ' |'),
     '',
     'الجلسة ليست بالضرورة زائرًا فريدًا. قد تصل البيانات متأخرة أو تتغير لاحقًا.',
     'لا يتضمن هذا التنبيه بيانات تعريف شخصية، ولا يثبت تقديم طلب حجز.',
@@ -86,6 +101,8 @@ async function createIssue(key, count, tz, breakdown, quality) {
 async function main() {
   if (!repo || !token || !property || !accessToken) throw new Error('Missing required environment');
   const result = await report();
+  const totals = await report(['dateHour']);
+  if (totals.metadata.timeZone !== result.metadata.timeZone) throw new Error('GA4 timezone mismatch');
   let qualityByHour = new Map();
   try {
     const quality = await report(['dateHour'], ['activeUsers','screenPageViews','userEngagementDuration','engagedSessions']);
@@ -93,7 +110,7 @@ async function main() {
       qualityByHour = new Map((quality.rows || []).map(r => [r.dimensionValues[0].value, r.metricValues.map(m => m.value)]));
     }
   } catch (e) { console.warn('Optional quality metrics unavailable: ' + e.message); }
-  const tz = result.metadata?.timeZone || 'Asia/Riyadh';
+  const tz = result.metadata.timeZone;
   const activatedHour = hourKey(activation, tz);
   const lastCompletedHour = hourKey(new Date(now.getTime() - 3600000), tz);
   const earliestHour = hourKey(new Date(now.getTime() - 24 * 3600000), tz);
@@ -114,6 +131,12 @@ async function main() {
     const g=grouped.get(r.hour); g.sessions+=r.sessions; g.breakdown.push(r);
   }
   const rows=[...grouped.values()].sort((a,b)=>a.hour.localeCompare(b.hour));
+  const expected = new Map((totals.rows || []).map(r => [r.dimensionValues[0].value, Number(r.metricValues[0].value)]));
+  for (const [hour, count] of expected) {
+    if (hour >= activatedHour && hour >= earliestHour && hour <= lastCompletedHour &&
+        count !== (grouped.get(hour)?.sessions ?? 0)) throw new Error('GA4 hourly total mismatch');
+  }
+  if (rows.some(r => expected.get(r.hour) !== r.sessions)) throw new Error('GA4 missing hourly total');
   console.log('GA4 hourly query succeeded; positive eligible hours: ' + rows.length);
   const existing = await existingIssueTitles();
   const unseen = rows.filter((r) =>

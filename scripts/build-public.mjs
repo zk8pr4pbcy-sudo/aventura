@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import vm from 'node:vm';
 
 const root = process.cwd();
 const output = path.join(root, '_site');
@@ -316,6 +317,31 @@ function verifyPublicArtifact() {
   }
 }
 
+// Render plain, translated text at build time for the default Arabic document.
+// Keep rich markup, forms, legal copy and the runtime language switch intact.
+function renderArabicFallbacks() {
+  const context = {window: {}};
+  for (const script of ['translations', 'home-phase1-i18n', 'home-brand-reset']) {
+    vm.runInNewContext(fs.readFileSync(path.join(output, 'assets/js', script + '.js'), 'utf8'), context);
+  }
+  const dictionary = context.window.AVENTURA_I18N.ar;
+  for (const file of fs.readdirSync(output).filter(name => name.endsWith('.html'))) {
+    transformFile(file, html => {
+      if (!/<html\b[^>]*lang="ar"/i.test(html)) return html;
+      const rendered = html.replace(/<(h[1-4]|p|span|a|li|strong|summary)\b([^>]*\bdata-i18n="([^"]+)"[^>]*)>[^<]*<\/\1>/gi,
+        (original, tag, attrs, key) => {
+          const value = dictionary[key];
+          if (typeof value !== 'string' || !value || /[<>]/.test(value) || /^(privacy|terms)\.(?!hero)/.test(key)) return original;
+          return '<' + tag + attrs + '>' + value.replaceAll('&', '&amp;') + '</' + tag + '>';
+        });
+      if (!/<h1\b[^>]*>[^<]*[\u0600-\u06ff]/i.test(rendered)) {
+        throw new Error('Missing Arabic heading in ' + file);
+      }
+      return rendered;
+    });
+  }
+}
+
 copyPublicFiles();
 hardenSharedApp();
 hardenContactTransport();
@@ -323,6 +349,7 @@ hardenEventRequestTransport();
 hardenContactPage();
 hardenStructuredData();
 hardenPrivacyCopy();
+renderArabicFallbacks();
 verifyPublicArtifact();
 
 console.log('Public artifact built in _site with internal project files excluded.');

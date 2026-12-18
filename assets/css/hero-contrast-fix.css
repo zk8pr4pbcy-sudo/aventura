@@ -66,3 +66,36 @@ html[dir="rtl"] .page-hero::before {
     z-index: 1;
   }
 }
+
+/* A single Al-Balad photograph leads into the four experience cards. */
+.home-hero-aventura .home-hero-mosaic { display:block; padding:0 }
+.home-hero-aventura .home-hero-tile-historic { height:100% }
+.home-hero-aventura .home-hero-tile-historic img { object-position:50% 45% }
+.hero.home-hero-aventura { min-height:clamp(670px,90svh,920px); align-items:center }
+.hero.home-hero-aventura .hero-content { padding:120px 0 154px; max-width:740px }
+.hero.home-hero-aventura h1 { font-size:clamp(3rem,5.2vw,5.5rem); max-width:17ch; text-wrap:balance; line-height:1.13 }
+html[lang="ar"] .hero.home-hero-aventura h1 { max-width:16ch; line-height:1.35 }
+.hero.home-hero-aventura .hero-description { max-width:52ch; padding:0; background:none; border:0; box-shadow:none; text-wrap:pretty }
+.home-hero-aventura .hero-audience a {
+  display:inline-flex; align-items:center; min-height:44px;
+  color:#fff4d7; border-bottom:1px solid #cfb078;
+  font-size:.92rem; font-weight:500; text-decoration:none;
+}
+.home-hero-aventura .hero-audience { gap:0 22px }
+.home-hero-aventura .hero-audience a:is(:hover,:focus-visible) { color:white; border-color:white }
+#experiences { scroll-margin-top:var(--header-height,86px) }
+@media(max-width:680px) {
+  .hero.home-hero-aventura { min-height:clamp(590px,80svh,760px); align-items:start }
+  .hero.home-hero-aventura .hero-content { padding:clamp(116px,16svh,158px) 0 70px }
+  .hero.home-hero-aventura h1 { font-size:clamp(2rem,9vw,3.2rem); max-width:18ch }
+  .hero.home-hero-aventura .hero-audience { gap:0 14px }
+  .hero.home-hero-aventura .hero-audience a { font-size:clamp(.73rem,3.3vw,.9rem) }
+  .hero.home-hero-aventura .hero-description { line-height:1.65; margin-bottom:8px }
+  .hero.home-hero-aventura .hero-actions .btn { font-size:.82rem; padding:8px }
+  .hero.home-hero-aventura::before,html[dir="rtl"] .hero.home-hero-aventura::before {
+    background:linear-gradient(180deg,rgba(5,19,32,.25),rgba(5,19,32,.81) 54%,rgba(5,19,32,.4)) !important;
+  }
+}
+.hero.home-hero-aventura .hero-proof { background:#071e31 !important }
+.hero.home-hero-aventura .proof-item strong { color:#f6dba7 !important }
+.hero.home-hero-aventura .proof-item span { color:#fff9ef !important }
