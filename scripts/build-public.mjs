@@ -365,7 +365,7 @@ hardenPrivacyCopy();
 renderArabicFallbacks();
 for (const file of walkFiles(output)) {
   if (file.endsWith('.html')) transformFile(path.relative(output, file), source => source.replace(
-    /assets\/(js\/(?:app|translations)\.js|css\/styles\.css)\?v=[\w-]+/g, 'assets/$1?v=mobile-contact-20261219'
+    /assets\/(js\/(?:app|translations)\.js|css\/styles\.css)\?v=[\w-]+/g, 'assets/$1?v=devices-20261219'
   ));
 }
 verifyPublicArtifact();

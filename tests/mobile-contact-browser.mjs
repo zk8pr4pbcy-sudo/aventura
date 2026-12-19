@@ -14,12 +14,12 @@ try {
     assert.match(href,/^https:\/\/wa\.me\/\d+/);
     for (const width of [320,360,375,390,430,680,681,1440,390]) {
       await page.setViewportSize({width,height:844});
-      await page.waitForFunction(m=>!!document.querySelector('.header-actions .whatsapp-float')===m,width<=680);
+      await page.waitForFunction(m=>!!document.querySelector('.header-actions .whatsapp-float')===m,width<=1280);
       // Wait for media styles to recalculate after changing the viewport.
       await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
       const ok=await contact.evaluate((link,w)=>{
         const rect=link.getBoundingClientRect();
-        if(w>680)return getComputedStyle(link).position==='fixed';
+        if(w>1280)return getComputedStyle(link).position==='fixed';
         const boxes=Array.from(document.querySelectorAll('.site-header .brand-logo,.site-header .lang-switch,.nav-toggle,.whatsapp-float')).map(e=>e.getBoundingClientRect()).sort((a,b)=>a.left-b.left);
         return boxes.length===4 && boxes.every((box,i)=>box.left>=0 && box.right<=w && (!i || boxes[i-1].right<=box.left+.5))
           && rect.width>=44 && rect.height>=44 && rect.bottom<=document.querySelector('.site-header').getBoundingClientRect().bottom+1;

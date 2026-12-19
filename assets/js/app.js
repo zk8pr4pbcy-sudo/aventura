@@ -514,7 +514,7 @@
       });
 
       window.addEventListener("resize", function () {
-        if (window.innerWidth > 900) {
+        if (window.innerWidth > 1280) {
           closeMenu();
         }
       }, { passive: true });
@@ -2030,7 +2030,7 @@
     if (!link || !actions || !window.matchMedia) return;
     var slot = document.createComment("desktop contact position");
     link.before(slot);
-    var mobile = window.matchMedia("(max-width: 680px)");
+    var mobile = window.matchMedia("(max-width: 1280px)");
     function place() {
       if (mobile.matches) actions.prepend(link);
       else slot.after(link);

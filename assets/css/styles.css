@@ -6867,7 +6867,7 @@ html[dir="rtl"] .world-note {
   line-height: 1.8;
 }
 
-@media (max-width:680px) {
+@media (max-width:1280px) {
   .site-header .header-actions .whatsapp-float {
     position:static;
     flex:none;
@@ -6879,6 +6879,8 @@ html[dir="rtl"] .world-note {
     border:0;
   }
   .site-header .header-actions .whatsapp-float svg { width:24px; height:24px }
+}
+@media (max-width:680px) {
   #siteHeader .nav-shell { width:calc(100% - 24px); gap:6px }
   #siteHeader .brand-logo { width:clamp(88px,100vw - 224px,150px) }
   .site-header .header-actions { gap:5px }
@@ -6886,4 +6888,25 @@ html[dir="rtl"] .world-note {
 @media (max-width:360px) {
   #siteHeader .nav-shell { width:calc(100% - 18px) }
   .site-header .header-actions { gap:3px }
+}
+
+/* Keep the frame inside the tablet gutter in both directions. */
+@media (min-width:681px) and (max-width:900px) {
+  .feature-media::after { right:-12px }
+  html[dir="rtl"] .feature-media::after { left:-12px }
+}
+/* Fit the complete Spanish proposal label without changing the wording. */
+@media (min-width:1281px) {
+  html[lang="es"] #siteHeader .nav-shell { width:min(calc(100% - 32px), 1560px); gap:14px }
+  html[lang="es"] #siteHeader .primary-nav { gap:clamp(10px,1vw,18px) }
+  html[lang="es"] #siteHeader .header-plan { max-width:200px; white-space:normal; line-height:1.25; text-align:center }
+}
+@media (min-width:1281px) and (max-width:1380px) {
+  html[lang="es"] #siteHeader .brand-logo { width:148px }
+  html[lang="es"] #siteHeader .nav-link { font-size:.75rem }
+  html[lang="es"] #siteHeader .primary-nav { gap:10px }
+  html[lang="es"] #siteHeader .header-plan { max-width:172px }
+}
+@media (max-height:500px) and (max-width:1280px) {
+  #siteHeader .primary-nav { padding-block:84px 20px; scroll-padding-block:84px 20px }
 }
