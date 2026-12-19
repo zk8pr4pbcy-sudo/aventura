@@ -57,3 +57,19 @@ html[lang="es"] body[data-page="contact"] [data-consent-lang="es"] {
     max-width: 980px;
   }
 }
+
+.walk-switch {
+  display: block;
+  max-width: 100%;
+  min-height: 44px;
+  margin-block-start: .5rem;
+  padding: .6rem .85rem;
+  border: 1px solid currentColor;
+  border-radius: .7rem;
+  font: inherit;
+  line-height: 1.6;
+  color: #12334a;
+  background: #fffaf0;
+  cursor: pointer;
+  white-space: normal;
+}

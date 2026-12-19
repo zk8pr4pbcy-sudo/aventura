@@ -343,8 +343,11 @@
     "golden-hour": {type:"sea", title:"experiences.goldenTitle", hours:1, guests:6, departure:"sunset"},
     "bayadah-day": {type:"sea", title:"experiences.bayadahTitle", hours:8, guests:8},
     "bayadah-grand": {type:"sea", title:"experiences.grandTitle", hours:8, guests:23},
-    "historic-transport": {type:"historic-jeddah", title:"experiences.heritageStandardTitle", transport:"standard"},
-    "historic-vip": {type:"historic-jeddah", title:"experiences.heritageVipTitle", transport:"vip"}
+    "historic-walk": {type:"historic-jeddah", title:"experiences.heritageSmallTitle", guests:4, note:"experiences.heritageSmallMeta", alternative:"historic-group"},
+    "historic-group": {type:"historic-jeddah", title:"experiences.heritageGroupTitle", minGuests:5, guests:12, note:"experiences.heritageGroupMeta", alternative:"historic-walk"},
+    "sea-to-balad": {type:"jeddah-day", title:"experiences.signature1Title", minGuests:4, note:"experiences.stbMinimum"},
+    "historic-transport": {guests:4, note:"experiences.heritageStandardMeta", type:"historic-jeddah", title:"experiences.heritageStandardTitle", transport:"standard"},
+    "historic-vip": {guests:6, note:"experiences.heritageVipMeta", type:"historic-jeddah", title:"experiences.heritageVipTitle", transport:"vip"}
   };
   var EXPERIENCE_TEXT = {
     ar: {experience:"التجربة المختارة", duration:"مدة الرحلة", hour:"ساعة واحدة", eightHours:"8 ساعات", departure:"موعد الانطلاق", sunset:"تبدأ الرحلة قبل الغروب بساعة، ويُبلّغ الضيف بموعد الانطلاق الدقيق عند تأكيد الحجز.", desert:"يُنسق موعد الانطلاق حسب وقت الغروب في تاريخ الرحلة وزمن الوصول إلى الموقع.", transport:"النقل المشمول", standard:"نقل خاص بسيارة عادية", vip:"نقل خاص بسيارة VIP"},
@@ -395,8 +398,9 @@
       if (fixed) field.value = "";
     });
     var guests = form.elements.namedItem("guests");
+    guests.min = String(rules.minGuests || 1);
     guests.max = String(rules.guests || 10000);
-    guests.required = Boolean(rules.guests);
+    guests.required = Boolean(rules.guests || rules.minGuests);
     form.elements.namedItem("date").required = Boolean(rules.hours);
 
     var info = form.querySelector("[data-experience-timing]");
@@ -405,8 +409,26 @@
       if (rules.hours) notes.push(copy.duration + ": " + (rules.hours === 1 ? copy.hour : copy.eightHours));
       if (rules.departure) notes.push(copy.sunset);
       else if (type === "desert") notes.push(copy.desert);
+      if (rules.note) notes.push(dictionary[rules.note]);
+      if (experienceId === "historic-group") notes.push(dictionary["experiences.heritageGroupText"]);
       info.textContent = notes.join("\n");
       info.hidden = !notes.length;
+      if (rules.alternative) {
+        var other = EXPERIENCE_RULES[rules.alternative];
+        var change = document.createElement("button");
+        change.type = "button";
+        change.className = "walk-switch";
+        change.dataset.switchWalk = rules.alternative;
+        change.textContent = ({ar:"التبديل إلى ", en:"Switch to ", es:"Cambiar a "})[currentLanguage()] + dictionary[other.title] + " · " + dictionary[other.note];
+        change.addEventListener("click", function () {
+          var url = new URL(window.location.href);
+          url.searchParams.set(url.searchParams.get("request") ? "request" : "service", rules.alternative);
+          window.history.replaceState(window.history.state, "", url);
+          applyExperienceRules(type, rules.alternative);
+          guests.focus();
+        });
+        info.append(document.createElement("br"), change);
+      }
     }
     // URL-prefilled notes must not retain a different experience after changing type.
     var message = form.elements.namedItem("message");

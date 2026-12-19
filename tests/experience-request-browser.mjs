@@ -52,11 +52,34 @@ try {
       assert.equal(await page.locator('[name="addons[]"][value=transport]').isChecked(), true);
       assert.equal(await page.locator('#guests').inputValue(), String(max));
     }
-    await open('historic-vip');
+    const count = page.locator('#guests');
+    for (const [product, invalid, valid] of [['historic-transport',5,4],['sea-to-balad',3,4],['historic-group',13,12],['historic-group',4,5],['historic-walk',5,4],['historic-vip',7,6]]) {
+      await open(product);
+      await count.fill(String(invalid));
+      await continueStep();
+      assert.equal(await page.locator('form').getAttribute('data-current-request-step'), '1', product);
+      await count.fill(String(valid));
+      assert.ok(await count.evaluate(el => el.checkValidity()));
+      if (product !== 'historic-vip') {
+        await page.locator('#type').selectOption('private-event');
+        assert.deepEqual(await count.evaluate(el => [el.min, el.max, el.required]), ['1','10000',false]);
+      }
+    }
     await continueStep();
     assert.equal(await page.locator('[name="addons[]"][value=transport]').count(), 0);
     assert.ok((await summary()).includes(await page.locator('[name=requestTransport]').inputValue()));
 
+    await open('historic-walk');
+    await count.fill('5');
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await page.locator('#date').fill('2027-01-20');
+    await page.locator('[data-switch-walk="historic-group"]').click();
+    assert.equal(await count.inputValue(), '5');
+    assert.equal(await page.locator('#date').inputValue(), '2027-01-20');
+    assert.equal(await page.locator('[name=requestExperienceId]').inputValue(), 'historic-group');
+    assert.ok((await summary()).includes(await page.locator('[name=requestExperience]').inputValue()));
+    await page.locator('[data-switch-walk="historic-walk"]').click();
+    assert.equal(await count.getAttribute('max'), '4');
     // Switching away must clear fixed fields and restore the general controls.
     await open('golden-hour');
     await page.locator('#type').selectOption('private-event');
