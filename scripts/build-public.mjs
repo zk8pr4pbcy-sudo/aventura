@@ -337,7 +337,20 @@ function renderArabicFallbacks() {
       if (!/<h1\b[^>]*>[^<]*[\u0600-\u06ff]/i.test(rendered)) {
         throw new Error('Missing Arabic heading in ' + file);
       }
-      return rendered;
+      const updated = rendered
+        .replace(/<link [^>]*href="assets\/css\/light-theme\.css[^"]*"[^>]*>/i,
+          '<link rel="preload" as="font" href="assets/fonts/alexandria-variable.woff2" type="font/woff2" crossorigin>\n  $&')
+        .replace(/light-theme\.css\?v=[\w-]+/g, 'light-theme.css?v=woff2-20261219');
+      if (!file.startsWith('experience-')) return updated;
+      const heading = updated.match(/<h1\b[^>]*>([^<]+)<\/h1>/i)[1];
+      const crumbs = {
+        '@context': 'https://schema.org', '@type': 'BreadcrumbList',
+        itemListElement: [
+          {'@type':'ListItem', position:1, name:dictionary['nav.experiences'], item:'https://aventuraksa.com/experiences.html'},
+          {'@type':'ListItem', position:2, name:heading, item:'https://aventuraksa.com/' + file}
+        ]
+      };
+      return updated.replace('</head>', () => '<script type="application/ld+json">' + JSON.stringify(crumbs).replaceAll('<','\\u003c') + '</script>\n</head>');
     });
   }
 }

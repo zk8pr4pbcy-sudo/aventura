@@ -47,3 +47,14 @@
 @media(prefers-reduced-motion:reduce) {
   #experiences .experience-card img { transition:none; transform:none }
 }
+
+[data-experience-formats] .format-facts {
+  display:block;
+  padding-block:.65rem;
+  margin-block:.5rem;
+  border-block:1px solid #b88a4755;
+  color:#754c16;
+  font-size:.92rem;
+  font-weight:600;
+  line-height:1.65;
+}
