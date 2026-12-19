@@ -1,0 +1,49 @@
+/* Preserve copy and native links while enlarging the usable touch area. */
+.hero.home-hero-aventura .hero-audience a {
+  display:inline-flex; align-items:center; min-height:44px;
+}
+.hero.home-hero-aventura .hero-actions .btn { min-height:48px }
+.hero.home-hero-aventura h1, .experience-detail-hero h1 { text-wrap:balance }
+#experiences .experience-card {
+  display:flex; flex-direction:column; min-height:0;
+  border-radius:22px; background:#fffaf1;
+  border:1px solid #142e441a; box-shadow:0 8px 26px #102b4110;
+}
+#experiences .experience-card::before { display:none }
+#experiences .experience-card img {
+  position:static; height:clamp(185px,20vw,285px); z-index:auto;
+}
+#experiences .experience-card-content {
+  position:static; display:flex; flex:1; flex-direction:column;
+  align-items:flex-start; padding:clamp(18px,2vw,30px); background:#fffaf1;
+}
+#experiences .experience-card .eyebrow { color:#805521; margin-bottom:8px }
+#experiences .experience-card h3 { font-size:clamp(1.45rem,2vw,2rem); margin:0 0 8px }
+#experiences .experience-card p { color:#364e60; margin:0 0 12px }
+#experiences .experience-card a.text-link {
+  margin-top:auto; min-height:44px; display:inline-flex; align-items:center;
+  position:static; color:#102e43; border-bottom:2px solid #b48543;
+}
+#experiences .experience-card a.text-link::before { content:""; position:absolute; inset:0; z-index:2 }
+#experiences .experience-card:focus-within { outline:3px solid #865619; outline-offset:3px }
+.experience-detail-hero :is(.detail-back,.cta-actions a) {
+  min-height:44px; display:inline-flex; align-items:center;
+}
+.experience-world #experience-journey, [data-experience-formats] { scroll-margin-top:96px }
+@media(max-width:680px) {
+  .hero.home-hero-aventura .hero-content { padding-block:clamp(95px,14svh,135px) 40px }
+  #experiences.section { padding-block:44px }
+  #experiences .experience-grid-home { gap:22px }
+  .experience-world .experience-detail-hero .cta-actions { display:grid; grid-template-columns:1fr; gap:8px }
+  .experience-world .experience-detail-hero .cta-actions a { justify-content:center }
+  body[data-page="contact"] #request .request-step-heading h3 { font-size:1.5rem; line-height:1.4 }
+  #request :is(input,select,textarea) { font-size:16px; scroll-margin-block:105px 32px }
+  #request .request-step-actions button { min-height:48px }
+  body[data-page="contact"]:has([data-aventura-banner-mode="notice"]) #request {
+    padding-bottom:calc(185px + env(safe-area-inset-bottom));
+  }
+  html:has(#request):has([data-aventura-banner-mode="notice"]) { scroll-padding-bottom:190px }
+}
+@media(prefers-reduced-motion:reduce) {
+  #experiences .experience-card img { transition:none; transform:none }
+}
