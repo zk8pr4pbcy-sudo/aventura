@@ -20,12 +20,25 @@ async function run(hourly, mode) {
       return {ok:true,json:async()=>['repeat','lookalike','second'].includes(mode)?[issue]:[]};
     }
     assert.match(url,/^https:\/\/analyticsdata\.googleapis\.com\//);
+    if (hourly) assert.equal(body.dateRanges[0].startDate,'2daysAgo');
     const dim=body.dimensions[0]?.name;
     const data={metadata:{timeZone:mode==='zone'?'UTC':'Asia/Riyadh'},metricHeaders:body.metrics};
     const values=hourly?['2026121814','TestCityCountry','SecretCity','Referral','chatgpt.com / referral']:['20261217'];
     const metrics=body.metrics.map(({name})=>({value:name==='eventCount'?'0':mode==='mismatch' && body.dimensions.length===1?'2':'1'}));
     data.rows=[{dimensionValues:values.slice(0,body.dimensions.length).map(value=>({value})),metricValues:metrics}];
     data.rowCount=mode==='partial'?2:1;
+    const fixtures={
+      edges:['2026121614','2026121615','2026121712','2026121814','2026121815'],
+      backlog:Array.from({length:10},(_,i)=>String(2026121710+i)),
+      duplicate:['2026121814','2026121814'],
+      empty:[]
+    };
+    if(hourly && fixtures[mode]){
+      data.rows=fixtures[mode].map(hour=>({
+        dimensionValues:[{value:hour},...data.rows[0].dimensionValues.slice(1)],metricValues:metrics
+      }));
+      data.rowCount=data.rows.length;
+    }
     if(mode==='restricted')data.metadata.subjectToThresholding=true;
     if(mode==='missing')delete data.metricHeaders;
     return {ok:true,json:async()=>data};
@@ -48,6 +61,15 @@ for(const hourly of [true,false]){
   assert.deepEqual(ok.errors,[]);
   assert.equal(ok.writes.length,1);
   if(hourly){
+    const edges=await run(true,'edges');
+    assert.deepEqual(edges.errors,[]);
+    assert.deepEqual(edges.writes.map(w=>w.title.match(/\d{10}/)[0]),['2026121615','2026121712','2026121814']);
+    assert.match(edges.writes[2].body,/بالدقائق:\*\* 25/);
+    const backlog=await run(true,'backlog');
+    assert.equal(backlog.writes.length,8);
+    assert.match(backlog.writes.at(-1).title,/2026121717/);
+    assert.equal((await run(true,'duplicate')).errors.length,1);
+    assert.deepEqual(await run(true,'empty'),{writes:[],errors:[]});
     assert.match(ok.writes[0].body,/chatgpt.com \/ referral/);
     assert.doesNotMatch(ok.writes[0].body,/SecretCity/);
     assert.equal((await run(true,'repeat')).writes.length,0);

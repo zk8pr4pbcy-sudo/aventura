@@ -2,8 +2,8 @@ name: Conan hourly visit alerts
 
 on:
   schedule:
-    # Every hour at :15 UTC, about 15 minutes after the hour ends.
-    - cron: '15 * * * *'
+    # Two opportunities per hour. Both check completed hours only.
+    - cron: '15,45 * * * *'
   workflow_dispatch:
     inputs:
       dry_run:
