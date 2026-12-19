@@ -30,16 +30,16 @@
   <link rel="stylesheet" href="assets/css/styles.css?v=delivery-20261219">
   <link rel="stylesheet" href="assets/css/light-theme.css?v=recover-v2-20260809" />
   <link rel="stylesheet" href="assets/css/contact-mobile-fix.css?v=20260810-2" />
-  <link rel="stylesheet" href="assets/css/contact.css?v=capacity-20261219" />
-  <script src="assets/js/translations.js?v=delivery-20261219" defer></script>
-  <script src="assets/js/ga4.js?v=delivery-20261219" defer></script>
+  <link rel="stylesheet" href="assets/css/contact.css?v=journey-20261219" />
+  <script src="assets/js/translations.js?v=journey-20261219" defer></script>
+  <script src="assets/js/ga4.js?v=journey-20261219" defer></script>
   <script src="assets/js/analytics.js?v=capacity-20261219" defer></script>
   <script src="assets/js/runtime-state.js?v=20260910" defer></script>
-  <script src="assets/js/contact-wizard.js?v=experience-rules-20261103" defer></script>
+  <script src="assets/js/contact-wizard.js?v=journey-20261219" defer></script>
   <script src="assets/js/contact-request-data.js?v=delivery-20261219" defer></script>
   <script src="assets/js/contact-submission.js?v=native-post-20261216" defer></script>
   <script src="assets/js/dialog-runtime.js?v=20260910" defer></script><script src="assets/js/perfume-story-runtime.js?v=20260910" defer></script><script src="assets/js/reveal-runtime.js?v=20260910" defer></script>
-<script src="assets/js/app.js?v=delivery-20261219" defer></script>
+<script src="assets/js/app.js?v=journey-20261219" defer></script>
   <script src="assets/js/contact-consent.js?v=20260909" defer></script>
   <script type="application/ld+json">
   {
@@ -172,7 +172,8 @@
             </div>
             <div class="field">
               <label for="guests" data-i18n="contact.guestsLabel">Number of guests</label>
-              <input id="guests" name="guests" type="number" min="1" max="10000" inputmode="numeric" data-i18n-placeholder="contact.guestsPlaceholder" placeholder="Example: 6">
+              <input id="guests" aria-describedby="guest-limit-error" name="guests" type="number" min="1" max="10000" inputmode="numeric" data-i18n-placeholder="contact.guestsPlaceholder" placeholder="Example: 6">
+              <span id="guest-limit-error" role="alert" hidden></span>
             </div>
             <p class="form-note full" data-experience-timing aria-live="polite" hidden></p>
 

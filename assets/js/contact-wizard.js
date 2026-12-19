@@ -122,6 +122,39 @@
       form.scrollIntoView({ behavior: "smooth", block: "start" });
     }
 
+    var guests = form.querySelector("#guests");
+    var hint = form.querySelector("#guest-limit-error");
+    function clearLimit() {
+      if (!guests || !hint || hint.hidden) return;
+      guests.removeAttribute("aria-invalid");
+      hint.hidden = true;
+      hint.textContent = "";
+    }
+    function showLimit(field) {
+      if (!hint || !guests || field !== guests) return false;
+      var key = guests.max === "10000" && !guests.validity.rangeOverflow
+        ? "contact.guestMinimum" : "contact.guestRange";
+      hint.textContent = translate(key).replace("{min}", guests.min).replace("{max}", guests.max);
+      hint.hidden = false;
+      guests.setAttribute("aria-invalid", "true");
+      return true;
+    }
+    if (guests && hint) {
+      guests.addEventListener("input", clearLimit);
+      form.addEventListener("change", function (e) {
+        if (e.target === typeField) clearLimit();
+      });
+      form.addEventListener("click", function (e) {
+        if (e.target.closest("[data-switch-walk]")) clearLimit();
+      }, true);
+      new MutationObserver(function () {
+        if (!hint.hidden) {
+          if (guests.validity.valid) clearLimit();
+          else showLimit(guests);
+        }
+      }).observe(document.documentElement, { attributes:true, attributeFilter:["lang"] });
+    }
+
     function firstMissingRequiredField(step) {
       var checkedRadioNames = {};
       return Array.from(step.querySelectorAll("[required]")).find(function (field) {
@@ -166,7 +199,9 @@
         var missingRequiredField = firstMissingRequiredField(steps[currentStep]);
         if (missingRequiredField) {
           var requiredStatus = form.querySelector("[data-form-status]");
-          if (requiredStatus) {
+          if (showLimit(missingRequiredField)) {
+            if (requiredStatus) requiredStatus.textContent = "";
+          } else if (requiredStatus) {
             requiredStatus.textContent = translate("contact.stepRequiredError");
           }
           missingRequiredField.focus();
@@ -177,7 +212,9 @@
         if (statusNext) {
           statusNext.textContent = "";
         }
+        clearLimit();
         showStep(currentStep + 1);
+        form.dispatchEvent(new CustomEvent("aventura:step-reached", {detail:currentStep}));
       }
 
       if (event.target.closest("[data-request-back]")) {
@@ -199,7 +236,8 @@
           event.stopImmediatePropagation();
           showStep(number);
           var invalidStatus = form.querySelector("[data-form-status]");
-          if (invalidStatus) invalidStatus.textContent = translate("contact.stepRequiredError");
+          var inlineError = showLimit(invalid);
+          if (invalidStatus) invalidStatus.textContent = inlineError ? "" : translate("contact.stepRequiredError");
           invalid.focus();
           return;
         }
@@ -212,7 +250,7 @@
     });
 
     form.addEventListener("keydown", function (event) {
-      if (event.key === "Enter" && event.target.tagName !== "TEXTAREA" && currentStep < 3) {
+      if (event.key === "Enter" && event.target.matches("input:not([type=button]):not([type=submit])") && currentStep < 3) {
         event.preventDefault();
         var next = steps[currentStep].querySelector("[data-request-next]");
         if (next) {

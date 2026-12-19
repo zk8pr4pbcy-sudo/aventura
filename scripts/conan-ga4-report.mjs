@@ -7,7 +7,8 @@ const issueToken = process.env.GITHUB_TOKEN;
 const issueApi = 'https://api.github.com/repos/' + repo + '/issues';
 const events = ['journey_page_viewed', 'request_page_reached', 'request_form_started',
   'request_type_selected', 'request_channel_selected', 'request_submit_attempt',
-  'request_completed', 'request_whatsapp_ready'];
+  'request_completed', 'request_whatsapp_ready',
+  'request_step_2_reached', 'request_step_3_reached', 'request_email_prepare_error'];
 const fmt = new Intl.NumberFormat('ar-SA-u-nu-latn');
 const n = (v) => Number.isFinite(Number(v)) ? Number(v) : 0;
 const clean = (v) => String(v ?? '').replace(/[@!\[\]()\r\n|<>`]/g, ' ').slice(0, 90);
@@ -66,11 +67,11 @@ function pairs(report, metricName, min = 0) {
     value: n(r.metricValues?.[i]?.value)
   })).filter((r) => r.value >= min).sort((a, b) => b.value - a.value);
 }
-function table(lines, title, rows, label) {
+function table(lines, title, rows, label, maxRows = 8) {
   lines.push('### ' + title, '', '| ' + label + ' | العدد |', '| --- | ---: |');
   if (!rows.length) lines.push('| لا توجد بيانات كافية | — |');
-  else for (const row of rows.slice(0, 8)) {
-    lines.push('| ' + clean(row.label) + ' | ' + num(row.value) + ' |');
+  else for (const row of rows.slice(0, maxRows)) {
+    lines.push('| ' + clean(row.label) + ' | ' + (row.value == null ? '—' : num(row.value)) + ' |');
   }
   lines.push('');
 }
@@ -179,7 +180,8 @@ async function main() {
   table(report, 'الصفحات الأكثر مشاهدة (حتى 8)', pairs(pages, 'screenPageViews').map(r => ({...r,label:publicPage(r.label)})), 'المسار');
   report.push('تجهيز واتساب لا يثبت الإرسال. إكمال مسار البريد لا يثبت التسليم. اختيار القناة يُسجّل عند تغييرها فقط.', '');
   table(report, 'مؤشرات مسار الطلب (أحداث، لا تعادل عملاء مؤكدين)',
-    events.map((label) => ({ label, value: funnelMap[label] || 0 })), 'الحدث');
+    events.map((label) => ({ label, value: funnelMap[label] })), 'الحدث', events.length);
+  report.push('الشرطة تعني أن التقرير لم يُرجع صفًا للحدث. لا تفترض من ذلك أن القياس كان مفعّلًا طوال الفترة.', '');
   table(report, 'الجلسات حسب اليوم', pairs(daily, 'sessions'), 'تاريخ GA4');
   report.push('---', '',
     'النتائج مجمّعة وقد تتأخر بسبب معالجة GA4 أو الموافقة على التتبع أو أدوات الحجب. ' +
@@ -206,6 +208,10 @@ async function main() {
   if (sessions >= 5 && metric(week, 'screenPageViews') === 0) {
     alerts.push(['tracking-gap', 'جلسات دون مشاهدات صفحات',
       'رُصدت جلسات دون أي مشاهدة صفحة في الفترة؛ راجع تثبيت GA4 وموافقة التتبع.']);
+  }
+  if ((funnelMap.request_email_prepare_error || 0) > 0) {
+    alerts.push(['email-prepare', 'خطأ أثناء تجهيز طلب البريد',
+      'ظهر خطأ محلي أثناء تجهيز طلب الإرسال في آخر سبعة أيام. راجع مسار النموذج قبل استنتاج حالة تسليم البريد.']);
   }
   if ((funnelMap.request_form_started || 0) >= 5 &&
       (funnelMap.request_whatsapp_ready || 0) === 0 &&

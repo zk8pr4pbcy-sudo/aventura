@@ -817,6 +817,17 @@
 
   var contactForm = document.querySelector("[data-contact-form]");
   if (contactForm) {
+    // Only forward fixed milestones. Never include form values or request references.
+    var reachedSteps = new Set();
+    contactForm.addEventListener("aventura:step-reached", function (signal) {
+      var step = signal.detail;
+      if (!analyticsEnabled || (step !== 2 && step !== 3) || reachedSteps.has(step)) return;
+      reachedSteps.add(step);
+      event(step === 2 ? "request_step_2_reached" : "request_step_3_reached", {});
+    });
+    contactForm.addEventListener("aventura:email-prepare-error", function () {
+      event("request_email_prepare_error", {});
+    });
     function observeFormStart(e) {
       if (e && e.isTrusted === false) return;
       markRequestFormStarted();

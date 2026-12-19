@@ -73,3 +73,12 @@ html[lang="es"] body[data-page="contact"] [data-consent-lang="es"] {
   cursor: pointer;
   white-space: normal;
 }
+
+#guest-limit-error:not([hidden]) {
+  display: block;
+  color: #872f22;
+  line-height: 1.65;
+  font-size: .94rem;
+  margin-top: .4rem;
+}
+#request #guests[aria-invalid="true"] { border-color: #872f22 }

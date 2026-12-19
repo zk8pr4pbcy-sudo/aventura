@@ -1848,6 +1848,7 @@
         submissionData.set("request_language", getActiveLanguage());
         submissionData.set("request_summary", lastRequestMessage);
         if (!submissionTransport || typeof submissionTransport.submitNative !== "function") {
+          form.dispatchEvent(new CustomEvent("aventura:email-prepare-error"));
           if (status) {
             status.textContent = translate("contact.submitError");
           }
@@ -1860,6 +1861,7 @@
           form.dispatchEvent(new CustomEvent("aventura:request-attempt"));
           submissionTransport.submitNative(submissionData, requestId, getActiveLanguage());
         } catch (error) {
+          form.dispatchEvent(new CustomEvent("aventura:email-prepare-error"));
           consumeAttempt(requestId);
           isSubmitting = false;
           setContactSubmitting(false);

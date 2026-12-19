@@ -27,6 +27,10 @@ async function run(hourly, mode) {
     const metrics=body.metrics.map(({name})=>({value:name==='eventCount'?'0':mode==='mismatch' && body.dimensions.length===1?'2':'1'}));
     data.rows=[{dimensionValues:values.slice(0,body.dimensions.length).map(value=>({value})),metricValues:metrics}];
     data.rowCount=mode==='partial'?2:1;
+    if (!hourly && mode==='prepare' && dim==='eventName' && body.dateRanges[0].startDate==='7daysAgo') {
+      data.rows[0].dimensionValues[0].value='request_email_prepare_error';
+      data.rows[0].metricValues[0].value='2';
+    }
     const fixtures={
       edges:['2026121614','2026121615','2026121712','2026121814','2026121815'],
       backlog:Array.from({length:10},(_,i)=>String(2026121710+i)),
@@ -60,6 +64,14 @@ for(const hourly of [true,false]){
   const ok=await run(hourly,'ok');
   assert.deepEqual(ok.errors,[]);
   assert.equal(ok.writes.length,1);
+  if(!hourly){
+    assert.match(ok.writes[0].body,/request_step_2_reached \| —/);
+    assert.match(ok.writes[0].body,/request_step_3_reached \| —/);
+    const prepare=await run(false,'prepare');
+    assert.deepEqual(prepare.errors,[]);
+    assert.match(prepare.writes[0].body,/request_email_prepare_error \| 2/);
+    assert.ok(prepare.writes.some(row=>row.title.includes('email-prepare')));
+  }
   if(hourly){
     const edges=await run(true,'edges');
     assert.deepEqual(edges.errors,[]);

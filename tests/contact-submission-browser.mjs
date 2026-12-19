@@ -114,6 +114,13 @@ try {
     await page.goto(baseUrl + '/contact.html' + (language === 'ar' ? '' : '?lang=' + language), { waitUntil: 'domcontentloaded' });
     await page.waitForLoadState('load').catch(() => {});
     const step3 = await reachFinalStep(page);
+    await step3.locator('[data-request-back]').click();
+    await page.locator('[data-request-step="2"] [data-request-next]').click();
+    const milestones = await page.evaluate(()=>(window.dataLayer||[])
+      .filter(e=>e[0]==='event' && /^request_step_[23]_reached$/.test(e[1]))
+      .map(e=>[e[1],Object.keys(e[2])]));
+    check(JSON.stringify(milestones)===JSON.stringify([['request_step_2_reached',[]],['request_step_3_reached',[]]]),
+      language + ': steps recorded once without guest data');
     check(await step3.isVisible(), 'native ' + language + ': final booking step reachable');
     await step3.locator('[name="submissionChannel"][value="email"]').check().catch(() => {});
     await step3.locator('[data-submit-channel-button]').click();
@@ -151,6 +158,23 @@ try {
 
   const page = await browser.newPage();
   await page.goto(baseUrl + '/contact.html', { waitUntil: 'domcontentloaded' });
+  const blocked = await browser.newPage();
+  await blocked.addInitScript(()=>localStorage.setItem('aventura_analytics_consent_v1','denied'));
+  await blocked.goto(baseUrl+'/contact.html');
+  await reachFinalStep(blocked);
+  check(await blocked.evaluate(()=>!(window.dataLayer||[]).some(e=>e[0]==='event' && /^request_step_/.test(e[1]))),
+    'denied analytics sends no step milestones');
+  await blocked.close();
+  const broken = await browser.newPage();
+  await broken.route('https://**',route=>route.abort());
+  await broken.route('**/contact-submission.js*', route=>route.fulfill({contentType:'application/javascript',
+    body:'window.AVENTURA_CONTACT_SUBMISSION={submitNative(){throw Error("fixture")}};'}));
+  await broken.goto(baseUrl+'/contact.html');
+  const failedFinal=await reachFinalStep(broken);
+  await failedFinal.locator('[data-submit-channel-button]').click();
+  check(await broken.evaluate(()=>(window.dataLayer||[]).filter(e=>e[1]==='request_email_prepare_error').length===1
+    && !(window.dataLayer||[]).some(e=>e[1]==='request_completed')), 'client failure recorded without completion');
+  await broken.close();
   const clock = await page.evaluate(() => window.AVENTURA_CONTACT_REQUEST_DATA.createRequestId({date:new Date('2026-12-18T23:00:00Z'), random:()=>0}));
   check(clock === 'AVE-20261219-0000', 'Riyadh date after local midnight and fixed-size token');
   const invalid = await page.evaluate(() => {
