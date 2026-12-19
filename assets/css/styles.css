@@ -585,6 +585,7 @@ html[dir="rtl"] .brand-tagline {
 .nav-toggle::before,
 .nav-toggle::after {
   display: block;
+  grid-area: 1 / 1;
   width: 18px;
   height: 1px;
   content: "";
@@ -605,11 +606,11 @@ html[dir="rtl"] .brand-tagline {
 }
 
 .nav-open .nav-toggle::before {
-  transform: translateY(1px) rotate(45deg);
+  transform: rotate(45deg);
 }
 
 .nav-open .nav-toggle::after {
-  transform: translateY(-1px) rotate(-45deg);
+  transform: rotate(-45deg);
 }
 
 .btn {
@@ -6864,4 +6865,25 @@ html[dir="rtl"] .world-note {
   color: var(--ink);
   font-weight: 620;
   line-height: 1.8;
+}
+
+@media (max-width:680px) {
+  .site-header .header-actions .whatsapp-float {
+    position:static;
+    flex:none;
+    width:44px;
+    height:44px;
+    color:white;
+    background:#087646;
+    box-shadow:none;
+    border:0;
+  }
+  .site-header .header-actions .whatsapp-float svg { width:24px; height:24px }
+  #siteHeader .nav-shell { width:calc(100% - 24px); gap:6px }
+  #siteHeader .brand-logo { width:clamp(88px,100vw - 224px,150px) }
+  .site-header .header-actions { gap:5px }
+}
+@media (max-width:360px) {
+  #siteHeader .nav-shell { width:calc(100% - 18px) }
+  .site-header .header-actions { gap:3px }
 }

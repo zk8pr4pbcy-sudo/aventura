@@ -22,6 +22,7 @@ try {
     assert.equal(layout.theme,1);
     assert.ok(layout.overflow<=1 && layout.end<=layout.banner);
     await page.locator('.hero-audience a').last().click();
+    await page.waitForURL(url=>url.pathname.endsWith("/contact.html"), {waitUntil:"domcontentloaded"});
     await page.waitForSelector('#type option[value="vip-hosting"]',{state:'attached'});
     assert.equal(await page.locator('#type').inputValue(),'vip-hosting');
     assert.equal(await page.locator('html').getAttribute('lang'),lang);

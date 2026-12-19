@@ -168,7 +168,7 @@
       '        <button type="button" data-language="es" aria-label="Español">ES</button>',
       '      </div>',
       '      <a class="btn btn-sm header-plan" href="contact.html" data-i18n="common.plan">Request a Tailored Proposal</a>',
-      '      <button class="nav-toggle" type="button" aria-controls="primaryNav" aria-expanded="false" aria-label="Open navigation"><span></span></button>',
+      '      <button class="nav-toggle" type="button" aria-controls="primaryNav" aria-expanded="false" data-i18n-aria="nav.menuLabel" aria-label="Main menu"><span></span></button>',
       '    </div>',
       '  </div>',
       '</header>'
@@ -2023,8 +2023,26 @@
     });
   }
 
+  // Keep the original localized link and click tracking at both breakpoints.
+  function placeMobileContact() {
+    var link = document.querySelector(".whatsapp-float");
+    var actions = document.querySelector(".site-header .header-actions");
+    if (!link || !actions || !window.matchMedia) return;
+    var slot = document.createComment("desktop contact position");
+    link.before(slot);
+    var mobile = window.matchMedia("(max-width: 680px)");
+    function place() {
+      if (mobile.matches) actions.prepend(link);
+      else slot.after(link);
+    }
+    place();
+    if (mobile.addEventListener) mobile.addEventListener("change", place);
+    else mobile.addListener(place);
+  }
+
   function init() {
     registerComponents();
+    placeMobileContact();
     setupLanguageSwitcher();
     setupExperienceDetail();
     setupPerfumeStoryCards();
