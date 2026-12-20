@@ -87,12 +87,40 @@ async function accept(req,env,ctx) {
   return reply(202,{success:true,reference:ref,state:'accepted'});
 }
 
+
+// Isolated, time-limited test. Claim before sending, never enter the retry queue.
+async function mailProbe(env,t) {
+  if (t < 1797799200 || t >= 1797800400 ||
+      env.ORIGIN !== 'https://pilot.example.invalid' ||
+      env.INBOX !== 'contact@aventuraksa.com' ||
+      env.FROM !== 'requests@notify.aventuraksa.com' || !env.EMAIL) return;
+  const ref='TEST-AV-2041';
+  const claim=await env.DB.prepare(
+    "INSERT INTO requests(ref,fingerprint,state,due,expires,attempts) VALUES(?,'pilot-test','probe_claimed',?,?,1) ON CONFLICT(ref) DO NOTHING RETURNING ref"
+  ).bind(ref,t,1797886800).first();
+  if (claim?.ref !== ref) return;
+  let state='probe_unknown';
+  try {
+    const res=await env.EMAIL.send({
+      from:env.FROM,to:env.INBOX,subject:'[TEST-AV-2041] Aventura | اختبار إرسال فقط',
+      text:'اختبار تقني لمرة واحدة عبر Cloudflare.\nالاسم: ضيف تجريبي\nالتجربة: جدة التاريخية\nالمرجع: TEST-AV-2041\nلا يوجد طلب حقيقي ولا يلزم الرد.'
+    });
+    if (res?.suppressedRecipients?.length) state='probe_suppressed';
+    else if (res?.permanentBounces?.length) state='probe_bounced';
+    else if (res?.delivered?.length) state='probe_delivered';
+    else if (res?.queued?.length) state='probe_queued';
+    else if (res?.messageId) state='probe_accepted';
+  } catch { state='probe_error'; }
+  await execute(env,"UPDATE requests SET state=? WHERE ref=? AND state='probe_claimed'",state,ref);
+}
+
 export default {
   async fetch(req,env,ctx) {
     try { return await accept(req,env,ctx); } catch { return reply(503); }
   },
   async scheduled(event,env) {
     const t=now();
+    await mailProbe(env,t);
     const stale=await env.DB.prepare("SELECT ref FROM requests WHERE state='queued' AND expires<=?").bind(t).all();
     for (const row of stale.results) console.error('intake_expired',row.ref);
     await execute(env,'DELETE FROM requests WHERE expires<=?',t);
