@@ -1676,23 +1676,6 @@
     updateSubmissionChannel();
     var lastRequestMessage = "";
     var pendingEmailRequestId = "";
-    var returnKey = "aventura_email_return_v1";
-    function rememberAttempt(id) {
-      try {
-        sessionStorage.setItem(returnKey, JSON.stringify({
-          id: id, time: Date.now(), type: typeField ? typeField.value : ""
-        }));
-      } catch (_) { /* Do not block a request when browser storage is disabled. */ }
-    }
-    function consumeAttempt(id) {
-      try {
-        var pending = JSON.parse(sessionStorage.getItem(returnKey) || "null");
-        if (!pending || pending.id !== id) return null;
-        sessionStorage.removeItem(returnKey);
-        var age = Date.now() - pending.time;
-        return age >= 0 && age < 30 * 60 * 1000 ? pending : null;
-      } catch (_) { return null; }
-    }
     var isSubmitting = false;
     var contactRequestData = window.AVENTURA_CONTACT_REQUEST_DATA;
     if (!contactRequestData || typeof contactRequestData.createRequestId !== "function" || typeof contactRequestData.buildMessage !== "function") {
@@ -1847,7 +1830,7 @@
         submissionData.set("request_reference", requestId);
         submissionData.set("request_language", getActiveLanguage());
         submissionData.set("request_summary", lastRequestMessage);
-        if (!submissionTransport || typeof submissionTransport.submitNative !== "function") {
+        if (!submissionTransport || typeof submissionTransport.sendEmail !== "function") {
           form.dispatchEvent(new CustomEvent("aventura:email-prepare-error"));
           if (status) {
             status.textContent = translate("contact.submitError");
@@ -1856,20 +1839,34 @@
         }
         isSubmitting = true;
         setContactSubmitting(true);
-        try {
-          rememberAttempt(requestId);
-          form.dispatchEvent(new CustomEvent("aventura:request-attempt"));
-          submissionTransport.submitNative(submissionData, requestId, getActiveLanguage());
-        } catch (error) {
-          form.dispatchEvent(new CustomEvent("aventura:email-prepare-error"));
-          consumeAttempt(requestId);
-          isSubmitting = false;
-          setContactSubmitting(false);
+        form.dispatchEvent(new CustomEvent("aventura:request-attempt"));
+        Promise.resolve().then(function () {
+          return submissionTransport.sendEmail(submissionData);
+        }).then(function () {
+          pendingEmailRequestId = "";
+          showRequestSuccess("email", requestId);
+          var confirmation = form.querySelector("[data-request-success]");
+          if (confirmation) confirmation.scrollIntoView({ block: "center" });
+        }, function (error) {
+          var code = error && error.code || "EMAIL_NETWORK";
+          form.setAttribute("data-email-error", code);
+          if (!error || !error.code || code === "EMAIL_INVALID_PAYLOAD") {
+            form.dispatchEvent(new CustomEvent("aventura:email-prepare-error"));
+          }
+          if (error && error.status === 409) pendingEmailRequestId = "";
           if (status) {
-            status.textContent = translate("contact.submitError");
+            status.textContent = translate("contact.emailUnavailable") + " " + translate("contact.requestReference") + ": " + requestId;
             status.classList.remove("is-success");
           }
-        }
+          var help = form.querySelector("[data-email-recovery-whatsapp]");
+          if (emailRecovery && help && submissionTransport.buildWhatsAppUrl) {
+            help.href = submissionTransport.buildWhatsAppUrl(translate("contact.requestReference") + ": " + requestId);
+            emailRecovery.hidden = false;
+          }
+        }).finally(function () {
+          isSubmitting = false;
+          setContactSubmitting(false);
+        });
         return;
       }
 
@@ -1887,34 +1884,6 @@
       window.open(whatsappUrl, "_blank", "noopener");
     });
 
-    // Native POST may leave a disabled button in the back-forward cache.
-    window.addEventListener("pageshow", function (event) {
-      if (!event.persisted || !isSubmitting) return;
-      isSubmitting = false;
-      setContactSubmitting(false);
-      var status = form.querySelector("[data-form-status]");
-      if (status) status.textContent = translate("contact.checkBeforeRetry") + " " + pendingEmailRequestId;
-    });
-
-    // A browser return correlates an attempt, never inbox delivery.
-    var sentReference = new URLSearchParams(window.location.search).get("sent");
-    if (/^AVE-\d{8}-[A-Z0-9]+$/.test(String(sentReference || ""))) {
-      var attempt = consumeAttempt(sentReference);
-      if (attempt) {
-        if (typeField && attempt.type) typeField.value = attempt.type;
-        showRequestSuccess("email", sentReference);
-      } else {
-        var message = form.querySelector("[data-form-status]");
-        if (message) {
-          message.textContent = {
-            ar: "تعذّر التحقق من حالة الطلب. تواصل معنا بالرقم المرجعي قبل إعادة الإرسال.",
-            en: "We could not verify this request. Contact us with the reference before resending.",
-            es: "No se pudo verificar la solicitud. Contáctanos con la referencia antes de volver a enviarla."
-          }[getActiveLanguage()] + " " + sentReference;
-          message.hidden = false;
-        }
-      }
-    }
   }
 
   function setupPartnerForm() {

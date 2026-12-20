@@ -67,6 +67,7 @@
             blocks: [
               { type: "p", text: "نفصح عن الحد الأدنى اللازم من البيانات فقط، ولأغراض محددة، إلى الجهات التالية عند الحاجة:" },
               { type: "list", items: [
+                "عند تفعيل الاستقبال عبر Cloudflare، يُحفظ الطلب مؤقتًا لإعادة المحاولة ويمكن إرسال إشعار بريدي احتياطي عبرها. تُحذف تفاصيل الطلب من قائمة الانتظار عند قبول الإرسال أو عند التنظيف بعد مرور 24 ساعة.",
                 "FormSubmit عند اختيار إرسال الطلب عبر البريد من نموذج الموقع. يعالج مزود الخدمة بيانات الإرسال لإيصالها إلى أفنتورا، وتذكر وثائقه أن أرشيف الإرسالات يحتفظ به لمدة تصل إلى 30 يومًا.",
                 "قد يستخدم FormSubmit أدوات تحقق آلية، مثل Google reCAPTCHA، للمساعدة في حماية نماذجنا من الرسائل غير المرغوب فيها وإساءة الاستخدام. وقد تعالج هذه الأدوات بيانات فنية محدودة عن الجهاز أو المتصفح وفقًا لسياسات مزود الخدمة.",
                 "Google Analytics 4 لقياس استخدام الموقع وأحداث عامة مثل نوع الطلب أو قناة الإرسال أو ضغطات واتساب أو الاهتمام بالعطر، ولا نرسل إليه الاسم أو رقم الهاتف أو البريد الإلكتروني أو محتوى الرسائل.",
@@ -280,6 +281,7 @@
             blocks: [
               { type: "p", text: "We disclose the minimum necessary data only, and for specific purposes, to the following parties where needed:" },
               { type: "list", items: [
+                "When Cloudflare intake is enabled, requests are queued for retries and Cloudflare may send a backup email. Queue details are removed after acceptance by a mail provider or during cleanup after 24 hours.",
                 "FormSubmit when you choose to send a request by email through the website form. It processes the submission to deliver it to Aventura; its documentation says submission archives are retained for up to 30 days.",
                 "FormSubmit may use automated verification tools, including Google reCAPTCHA, to help protect our forms from spam and abuse. These tools may process limited technical data about the device or browser under the provider's policies.",
                 "Google Analytics 4, used to measure website use and general events such as request type, sending channel, WhatsApp clicks or fragrance interest; we do not send it names, telephone numbers, email addresses or message content.",
@@ -493,6 +495,7 @@
             blocks: [
               { type: "p", text: "Solo comunicamos el mínimo de datos necesario y para fines concretos a las siguientes partes cuando es preciso:" },
               { type: "list", items: [
+                "Cuando se activa la recepción mediante Cloudflare, las solicitudes se guardan para reintentos y Cloudflare puede enviar un correo de respaldo. Los detalles se eliminan de la cola al aceptar el envío el proveedor o durante la limpieza tras 24 horas.",
                 "FormSubmit, cuando eliges enviar la solicitud por correo desde el formulario. Procesa el envío para entregarlo a Aventura; su documentación indica que conserva los archivos de solicitudes hasta 30 días.",
                 "FormSubmit puede utilizar herramientas de verificación automatizada, incluido Google reCAPTCHA, para ayudar a proteger nuestros formularios frente al spam y el uso indebido. Estas herramientas pueden tratar datos técnicos limitados sobre el dispositivo o navegador conforme a las políticas del proveedor.",
                 "Google Analytics 4, utilizado para medir el uso del sitio y eventos generales como el tipo de solicitud, el canal de envío, los clics en WhatsApp o el interés en una fragancia; no le enviamos nombres, teléfonos, correos ni contenido de mensajes.",

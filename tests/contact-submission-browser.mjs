@@ -88,29 +88,34 @@ async function reachFinalStep(page) {
   return step3;
 }
 
-const directFormUrl = 'https://formsubmit.co/' + ['contact', '@', 'aventuraksa', '.com'].join('');
+import {fixture} from './intake-fixture.mjs';
 const browser = await chromium.launch({ headless: true });
-
+const originalFetch=globalThis.fetch;
 try {
-  for (const language of ['ar', 'en', 'es']) {
-    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
-    let intercepted = null;
-    let oldAjaxCalls = 0;
-    const pageErrors = [];
-
-    page.on('pageerror', (error) => pageErrors.push(error.message));
-    await page.route('https://formsubmit.co/ajax/**', route => {
-      oldAjaxCalls += 1;
-      route.abort();
+  for (const [idx,language] of ['ar','en','es'].entries()) {
+    const page = await browser.newPage({ viewport: {width:[390,768,1440][idx],height:844} });
+    const f=fixture(), pageErrors=[];
+    const relay=idx!==2;
+    let intercepted, posts=0;
+    page.on('pageerror', error=>pageErrors.push(error.message));
+    await page.route('https://**',r=>r.abort());
+    await page.route('**/contact.html*',async route=>{
+      const res=await route.fetch();
+      await route.fulfill({response:res,body:(await res.text()).replace(/name="aventura-intake" content="[^"]+"/,
+        'name="aventura-intake" content="'+(relay?'relay':'direct')+'"')});
     });
-    await page.route(directFormUrl, async route => {
-      const request = route.request();
-      const fields = new URLSearchParams(request.postData() || '');
-      intercepted = { url: request.url(), method: request.method(), fields, contentType: request.headers()['content-type'] };
-      const returnUrl = fields.get('_next') || baseUrl + '/contact.html?invalid=1';
-      await route.fulfill({ status: 302, headers: { location: returnUrl } });
+    globalThis.fetch=async()=>{
+      if(idx===0) return new Response('error',{status:500});
+      throw new DOMException('timeout','TimeoutError');
+    };
+    await page.route(relay?'**/api/requests':formSubmitUrl,async route=>{
+      const req=route.request(),data=req.postDataJSON();
+      posts++;
+      intercepted={method:req.method(),fields:new URLSearchParams(data)};
+      if(!relay) return route.fulfill({json:{success:'true',message:'ok'},headers:{'Access-Control-Allow-Origin':'*'}});
+      const resp=await f.post(data);
+      await route.fulfill({status:resp.status,json:await resp.json()});
     });
-
     await page.goto(baseUrl + '/contact.html' + (language === 'ar' ? '' : '?lang=' + language), { waitUntil: 'domcontentloaded' });
     await page.waitForLoadState('load').catch(() => {});
     const step3 = await reachFinalStep(page);
@@ -121,34 +126,28 @@ try {
       .map(e=>[e[1],Object.keys(e[2])]));
     check(JSON.stringify(milestones)===JSON.stringify([['request_step_2_reached',[]],['request_step_3_reached',[]]]),
       language + ': steps recorded once without guest data');
-    check(await step3.isVisible(), 'native ' + language + ': final booking step reachable');
+    check(await step3.isVisible(), 'in-page ' + language + ': final booking step reachable');
     await step3.locator('[name="submissionChannel"][value="email"]').check().catch(() => {});
     await step3.locator('[data-submit-channel-button]').click();
-    await page.waitForURL(url => url.searchParams.has('sent'), { timeout: 10000 }).catch(() => {});
-
-    check(Boolean(intercepted), 'native ' + language + ': browser navigated to FormSubmit provider');
-    check(oldAjaxCalls === 0, 'native ' + language + ': no cross-site AJAX fetch request');
+    await page.locator('[data-request-success]').waitFor({state:'visible',timeout:5000});
+    await f.flush();
+    check(posts===1 && intercepted.method==='POST' && page.url().startsWith(baseUrl+'/contact.html'),language+' single in-page POST');
     if (intercepted) {
-      const fields = intercepted.fields;
-      const ref = fields.get('request_reference') || '';
-      check(intercepted.method === 'POST', 'native ' + language + ': standard POST method');
-      check((intercepted.contentType || '').includes('application/x-www-form-urlencoded'), 'native ' + language + ': browser form encoding');
-      check(fields.get('name') === 'Test Guest', 'native ' + language + ': customer name preserved');
-      check(fields.get('email') === 'guest@example.com', 'native ' + language + ': customer email preserved');
-      check(/^AVE-\d{8}-[A-Z0-9]+$/.test(ref), 'native ' + language + ': valid reference');
-      check(fields.get('request_language') === language, 'native ' + language + ': correct language');
-      check((fields.get('request_summary') || '').includes(ref) && (fields.get('request_summary') || '').includes('Test Guest'), 'native ' + language + ': booking details preserved');
-      check((fields.get('_subject') || '').includes(ref), 'native ' + language + ': subject retains reference');
-      check(fields.get('_replyto') === 'guest@example.com', 'native ' + language + ': reply-to preserved');
-      check(fields.get('_captcha') === 'false', 'native ' + language + ': no additional CAPTCHA');
-      check((fields.get('_next') || '').includes('sent=' + ref), 'native ' + language + ': provider return URL carries reference');
-      check(new URL(page.url()).searchParams.get('sent') === ref, 'native ' + language + ': provider return establishes success context');
+      const fields=intercepted.fields,ref=fields.get('request_reference');
+      if(relay) check(f.messages.length===1 && f.messages[0].text.includes(ref),language+' automatic alternate delivery');
+      check(fields.get('name') === 'Test Guest', 'in-page ' + language + ': customer name preserved');
+      check(fields.get('email') === 'guest@example.com', 'in-page ' + language + ': customer email preserved');
+      check(/^AVE-\d{8}-[A-Z0-9]+$/.test(ref), 'in-page ' + language + ': valid reference');
+      check(fields.get('request_language') === language, 'in-page ' + language + ': correct language');
+      check((fields.get('request_summary') || '').includes(ref) && (fields.get('request_summary') || '').includes('Test Guest'), 'in-page ' + language + ': booking details preserved');
+      check((fields.get('_subject') || '').includes(ref), 'in-page ' + language + ': subject retains reference');
+      check(fields.get('_replyto') === 'guest@example.com', 'in-page ' + language + ': reply-to preserved');
+      check(fields.get('privacy_consent')==='yes',language+' consent preserved');
     }
-    check(await page.locator('[data-request-success]').isVisible(), 'native ' + language + ': success appears on provider return');
-    check((await page.locator('[data-form-status]').textContent() || '').trim() === '', 'native ' + language + ': no misleading email network error');
-    check(pageErrors.length === 0, 'native ' + language + ': no uncaught JavaScript error');
+    check((await page.locator('[data-form-status]').textContent() || '').trim() === '', 'in-page ' + language + ': no misleading email network error');
+    check(pageErrors.length === 0, 'in-page ' + language + ': no uncaught JavaScript error');
     const completions = () => page.evaluate(() => (window.dataLayer || []).filter(e => e[1] === 'request_completed').length);
-    check(await completions() === 1, language + ': one completion on correlated redirect');
+    check(await completions() === 1, language + ': one completion after acceptance');
     await page.reload();
     check(await completions() === 0 && await page.locator('[data-request-success]').isHidden(), language + ': reload cannot replay completion');
     await page.goto(baseUrl + '/contact.html?sent=AVE-20261218-UNKNOWN&lang=' + language);
@@ -156,6 +155,24 @@ try {
     await page.close();
   }
 
+  for(const mode of ['failure','mismatch']){
+    const bad=await browser.newPage();
+    await bad.route('https://**',r=>r.abort());
+    await bad.goto(baseUrl+'/contact.html');
+    await bad.evaluate(()=>document.querySelector('meta[name="aventura-intake"]').content='relay');
+    let calls=0;
+    await bad.route('**/api/requests',async r=>{
+      calls++;
+      await new Promise(resolve=>setTimeout(resolve,100));
+      await r.fulfill({status:mode==='failure'?503:202,json:{success:true,state:'accepted',reference:'wrong'}});
+    });
+    const step=await reachFinalStep(bad);
+    await step.locator('[data-submit-channel-button]').evaluate(btn=>{btn.click();btn.click()});
+    await bad.locator('[data-email-error]').waitFor({state:'attached',timeout:4000});
+    check(calls===1 && await bad.locator('[data-request-success]').isHidden() &&
+      await step.locator('[name="email"]').inputValue()==='guest@example.com', mode+' no duplicate, no false receipt, input retained');
+    await bad.close();
+  }
   const page = await browser.newPage();
   await page.goto(baseUrl + '/contact.html', { waitUntil: 'domcontentloaded' });
   const blocked = await browser.newPage();
@@ -168,7 +185,7 @@ try {
   const broken = await browser.newPage();
   await broken.route('https://**',route=>route.abort());
   await broken.route('**/contact-submission.js*', route=>route.fulfill({contentType:'application/javascript',
-    body:'window.AVENTURA_CONTACT_SUBMISSION={submitNative(){throw Error("fixture")}};'}));
+    body:'window.AVENTURA_CONTACT_SUBMISSION={sendEmail(){throw Error("fixture")}};'}));
   await broken.goto(baseUrl+'/contact.html');
   const failedFinal=await reachFinalStep(broken);
   await failedFinal.locator('[data-submit-channel-button]').click();
@@ -177,9 +194,9 @@ try {
   await broken.close();
   const clock = await page.evaluate(() => window.AVENTURA_CONTACT_REQUEST_DATA.createRequestId({date:new Date('2026-12-18T23:00:00Z'), random:()=>0}));
   check(clock === 'AVE-20261219-0000', 'Riyadh date after local midnight and fixed-size token');
-  const invalid = await page.evaluate(() => {
+  const invalid = await page.evaluate(async () => {
     try {
-      window.AVENTURA_CONTACT_SUBMISSION.submitNative(new FormData(), 'BAD-REFERENCE', 'ar');
+      await window.AVENTURA_CONTACT_SUBMISSION.sendEmail(new FormData());
       return 'NO_ERROR';
     } catch (error) {
       return error.code;
@@ -200,11 +217,12 @@ try {
   check(await countEvent('request_completed') === 0, 'WhatsApp handoff never counts as email completion');
   await page.close();
 } finally {
+  globalThis.fetch=originalFetch;
   await browser.close();
 }
 
 if (failures) {
-  console.error('\n' + failures + ' native contact browser test(s) failed.');
+  console.error('\n' + failures + ' in-page contact browser test(s) failed.');
   process.exit(1);
 }
-console.log('\nAll native FormSubmit browser checks passed.');
+console.log('\nAll in-page FormSubmit browser checks passed.');

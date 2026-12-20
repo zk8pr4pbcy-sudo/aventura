@@ -159,6 +159,9 @@ function hardenEventRequestTransport() {
 
 function hardenContactPage() {
   transformFile('contact.html', (source) => {
+    if (process.env.AVENTURA_INTAKE === 'relay') {
+      source = replaceRequired(source, 'name="aventura-intake" content="direct"', 'name="aventura-intake" content="relay"', 'intake routing');
+    }
     source = replaceRequired(
       source,
       `action="${directEndpoint}"`,
@@ -365,7 +368,7 @@ hardenPrivacyCopy();
 renderArabicFallbacks();
 for (const file of walkFiles(output)) {
   if (file.endsWith('.html')) transformFile(path.relative(output, file), source => source.replace(
-    /assets\/(js\/(?:app|translations)\.js|css\/styles\.css)\?v=[\w-]+/g, 'assets/$1?v=devices-20261219'
+    /assets\/(js\/(?:app|translations)\.js|css\/styles\.css)\?v=[\w-]+/g, (_,asset) => 'assets/'+asset+'?v='+(asset.startsWith('js/') ? 'intake-20261220' : 'devices-20261219')
   ));
 }
 verifyPublicArtifact();
