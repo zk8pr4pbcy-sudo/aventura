@@ -1830,7 +1830,7 @@
         submissionData.set("request_reference", requestId);
         submissionData.set("request_language", getActiveLanguage());
         submissionData.set("request_summary", lastRequestMessage);
-        if (!submissionTransport || typeof submissionTransport.submitNative !== "function") {
+        if (!submissionTransport || typeof submissionTransport.sendEmail !== "function") {
           if (status) {
             status.textContent = translate("contact.submitError");
           }
@@ -1838,16 +1838,28 @@
         }
         isSubmitting = true;
         setContactSubmitting(true);
-        try {
-          submissionTransport.submitNative(submissionData, requestId, getActiveLanguage());
-        } catch (error) {
+        submissionTransport.sendEmail(submissionData).then(function () {
+          pendingEmailRequestId = "";
+          isSubmitting = false;
+          setContactSubmitting(false);
+          showRequestSuccess("email", requestId);
+        }).catch(function (error) {
           isSubmitting = false;
           setContactSubmitting(false);
           if (status) {
-            status.textContent = translate("contact.submitError");
+            var code = error && error.code || "EMAIL_NETWORK";
+            form.setAttribute("data-email-error", code);
+            var errorKey = "contact.emailUnavailable";
+            status.textContent = translate(errorKey) + " " + translate("contact.requestReference") + ": " + requestId + " [" + code + (error && error.status ? " " + error.status : "") + "]";
             status.classList.remove("is-success");
           }
-        }
+          var recoveryLink = form.querySelector("[data-email-recovery-whatsapp]");
+          if (emailRecovery && recoveryLink && typeof submissionTransport.buildWhatsAppUrl === "function") {
+            var enquiry = translate("contact.emailReceiptEnquiry") + "\n" + translate("contact.requestReference") + ": " + requestId + "\n\n" + lastRequestMessage;
+            recoveryLink.href = submissionTransport.buildWhatsAppUrl(enquiry);
+            emailRecovery.hidden = false;
+          }
+        });
         return;
       }
 
