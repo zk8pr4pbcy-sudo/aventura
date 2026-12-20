@@ -4,13 +4,29 @@ const ref='AVE-20261220-DEMO';
 const data={name:'Guest',email:'guest@example.com',request_reference:ref,request_language:'ar',
   request_summary:'جدة '+ref,privacy_consent:'yes',submissionChannel:'email',_cc:'attacker@example.invalid'};
 const original=globalThis.fetch;
+const info=console.info, timeout=AbortSignal.timeout;
+let deadline;
+AbortSignal.timeout=ms=>{ deadline=ms; return timeout(ms); };
 try {
-  for(const mode of ['ok','500','timeout','invalid','rejected','offline']){
+  for(const [mode,expected] of Object.entries({
+    ok:'accepted',slow:'accepted',500:'http_500',429:'http_429',timeout:'timeout',
+    invalid:'invalid_response',rejected:'rejected',offline:'http_500',network:'network'
+  })){
+    const logs=[];
+    console.info=(...args)=>logs.push(args);
+    deadline=0;
     const f=fixture();
     let calls=0;
     globalThis.fetch=async(url,init)=>{
       calls++;
       assert.equal(JSON.parse(init.body)._cc,undefined);
+      if(mode==='slow') {
+        // Simulate a provider that needs 20s before confirming acceptance.
+        if(deadline<20000) throw new DOMException('Timed out','TimeoutError');
+        return Response.json({success:'true'});
+      }
+      if(mode==='network') throw new TypeError(data.email);
+      if(mode==='429') return new Response('',{status:429});
       if(mode==='timeout') throw new DOMException('Timed out','TimeoutError');
       if(mode==='invalid') return new Response('not JSON');
       if(mode==='ok'||mode==='rejected') return Response.json({success:mode==='ok'});
@@ -21,6 +37,11 @@ try {
     const receipts=await Promise.all([f.post(data),f.post({...data,privacy_consent_at:'later'})]);
     for(const receipt of receipts) {assert.equal(receipt.status,202);assert.equal((await receipt.json()).reference,ref);}
     await f.flush();
+    assert.equal(deadline,25000);
+    assert.equal(logs.length,1);
+    assert.deepEqual(logs[0].slice(0,2),['intake_formsubmit',expected]);
+    assert.equal(logs[0].length,3);
+    assert.equal(typeof logs[0][2],'number');
     assert.equal(calls,1);
     assert.equal((await f.post({...data,name:'changed'})).status,409);
     if(mode==='offline'){
@@ -31,7 +52,7 @@ try {
       await Promise.all([f.cron(),f.cron()]);
       assert.equal(calls,1);
     }
-    assert.equal(f.messages.length,mode==='ok'?0:1);
+    assert.equal(f.messages.length,expected==='accepted'?0:1);
     if(f.messages.length) {
       assert.equal(f.messages[0].to,f.env.INBOX);
       assert.ok(f.messages[0].text.includes(data.request_summary));
@@ -50,4 +71,4 @@ try {
   f.env.LIMIT.limit=async()=>({success:false});assert.equal((await f.post(data)).status,429);
   f.env.DB=null;assert.equal((await f.post(data)).status,503);
   console.log('rejection checks passed');
-} finally { globalThis.fetch=original; }
+} finally { globalThis.fetch=original; console.info=info; AbortSignal.timeout=timeout; }

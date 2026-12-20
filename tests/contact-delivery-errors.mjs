@@ -56,3 +56,24 @@ assert.equal(timeout.cleared(), true);
 const invalid = transport(async () => { throw new Error('Must not send'); });
 await assert.rejects(invalid.api.sendEmail(new URLSearchParams({name:'Test Guest'})), error => error.code === 'EMAIL_INVALID_PAYLOAD');
 console.log('Email delivery error, false-success, payload and timeout tests passed.');
+
+let submitted;
+const compact = transport(async (_, init) => {
+  submitted = JSON.parse(init.body);
+  return Response.json({success:'true'});
+});
+const form = new URLSearchParams(validPayload);
+form.set('name','  ضيف تجريبي ');
+form.set('email',' guest@example.com ');
+form.set('optional','  ');
+form.set('_honey','');
+form.append('choice','A');
+form.append('choice','B');
+await compact.api.sendEmail(form);
+assert.equal(submitted.name,'ضيف تجريبي');
+assert.equal(submitted.email,'guest@example.com');
+assert.equal(submitted._replyto,submitted.email);
+assert.equal(submitted.optional,undefined);
+assert.equal(submitted._honey,'');
+assert.equal(submitted.choice,'A\nB');
+assert.equal(submitted.request_summary,form.get('request_summary'));

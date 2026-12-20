@@ -20,18 +20,29 @@ async function deliver(env,ref) {
   const data = JSON.parse(row.payload);
   let sent = false;
   if (row.attempts === 1) {
+    const started = Date.now();
+    let outcome = 'network';
     try {
       const response = await fetch('https://formsubmit.co/ajax/'+env.INBOX,{
-        method:'POST',redirect:'error',signal:AbortSignal.timeout(15000),
+        method:'POST',redirect:'error',signal:AbortSignal.timeout(25000),
         headers:{'Content-Type':'application/json',Accept:'application/json'},
         body:JSON.stringify({...data,_replyto:data.email,_subject:'Aventura '+ref,
           _url:env.ORIGIN+'/contact.html',_template:'table',_captcha:'false'})
       });
+      outcome = 'http_' + response.status;
       if (response.ok) {
+        outcome = 'invalid_response';
         const result = await response.json();
-        sent = result.success === true || result.success === 'true';
+        sent = result?.success === true || result?.success === 'true';
+        if (sent) outcome = 'accepted';
+        else if (result?.success === false || result?.success === 'false') outcome = 'rejected';
       }
-    } catch { /* Unknown outcome. Keep the same reference in both channels. */ }
+    } catch (error) {
+      if (['TimeoutError','AbortError'].includes(error?.name)) outcome = 'timeout';
+      else if (error?.name !== 'SyntaxError') outcome = 'network';
+    }
+    // A timeout is ambiguous. Never replay the primary request automatically.
+    console.info('intake_formsubmit', outcome, Date.now() - started);
   }
   if (!sent) {
     try {

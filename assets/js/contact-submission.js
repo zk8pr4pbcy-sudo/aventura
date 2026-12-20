@@ -34,6 +34,13 @@
         !String(fields.request_summary || "").trim()) {
       throw deliveryError("EMAIL_INVALID_PAYLOAD");
     }
+    fields.name = fields.name.trim();
+    fields.email = fields.email.trim();
+    fields._replyto = fields.email;
+    // Keep the honeypot and provider controls intact, omit unused wizard fields.
+    Object.keys(fields).forEach(function (key) {
+      if (key.charAt(0) !== "_" && !fields[key].trim()) delete fields[key];
+    });
     return JSON.stringify(fields);
   }
 
