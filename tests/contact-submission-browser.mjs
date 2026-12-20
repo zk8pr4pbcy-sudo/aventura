@@ -88,79 +88,123 @@ async function reachFinalStep(page) {
   return step3;
 }
 
-const directFormUrl = 'https://formsubmit.co/' + ['contact', '@', 'aventuraksa', '.com'].join('');
 const browser = await chromium.launch({ headless: true });
 
 try {
-  for (const language of ['ar', 'en', 'es']) {
+  for (const { lang, query } of [
+    { lang: 'ar', query: '' },
+    { lang: 'en', query: '?lang=en' },
+    { lang: 'es', query: '?lang=es' }
+  ]) {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const errors = [];
     let intercepted = null;
-    let oldAjaxCalls = 0;
-    const pageErrors = [];
+    page.on('pageerror', (error) => errors.push(error.message));
 
-    page.on('pageerror', (error) => pageErrors.push(error.message));
-    await page.route('https://formsubmit.co/ajax/**', route => {
-      oldAjaxCalls += 1;
-      route.abort();
-    });
-    await page.route(directFormUrl, async route => {
+    await page.route(formSubmitUrl, async (route) => {
       const request = route.request();
-      const fields = new URLSearchParams(request.postData() || '');
-      intercepted = { url: request.url(), method: request.method(), fields, contentType: request.headers()['content-type'] };
-      const returnUrl = fields.get('_next') || baseUrl + '/contact.html?invalid=1';
-      await route.fulfill({ status: 302, headers: { location: returnUrl } });
+      intercepted = {
+        method: request.method(),
+        url: request.url(),
+        body: request.postData() || ''
+      };
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ success: true })
+      });
     });
 
-    await page.goto(baseUrl + '/contact.html' + (language === 'ar' ? '' : '?lang=' + language), { waitUntil: 'domcontentloaded' });
+    await page.goto(`${baseUrl}/contact.html${query}`, { waitUntil: 'domcontentloaded' });
     await page.waitForLoadState('load').catch(() => {});
     const step3 = await reachFinalStep(page);
-    check(await step3.isVisible(), 'native ' + language + ': final booking step reachable');
+    check(await step3.isVisible(), `submission ${lang}: final step is reachable`);
+
     await step3.locator('[name="submissionChannel"][value="email"]').check().catch(() => {});
     await step3.locator('[data-submit-channel-button]').click();
-    await page.waitForURL(url => url.searchParams.has('sent'), { timeout: 10000 }).catch(() => {});
+    await page.waitForTimeout(250);
 
-    check(Boolean(intercepted), 'native ' + language + ': browser navigated to FormSubmit provider');
-    check(oldAjaxCalls === 0, 'native ' + language + ': no cross-site AJAX fetch request');
+    check(errors.length === 0, `submission ${lang}: no uncaught JavaScript errors`);
+    check(Boolean(intercepted), `submission ${lang}: FormSubmit request is issued`);
     if (intercepted) {
-      const fields = intercepted.fields;
-      const ref = fields.get('request_reference') || '';
-      check(intercepted.method === 'POST', 'native ' + language + ': standard POST method');
-      check((intercepted.contentType || '').includes('application/x-www-form-urlencoded'), 'native ' + language + ': browser form encoding');
-      check(fields.get('name') === 'Test Guest', 'native ' + language + ': customer name preserved');
-      check(fields.get('email') === 'guest@example.com', 'native ' + language + ': customer email preserved');
-      check(/^AVE-\d{8}-[A-Z0-9]+$/.test(ref), 'native ' + language + ': valid reference');
-      check(fields.get('request_language') === language, 'native ' + language + ': correct language');
-      check((fields.get('request_summary') || '').includes(ref) && (fields.get('request_summary') || '').includes('Test Guest'), 'native ' + language + ': booking details preserved');
-      check((fields.get('_subject') || '').includes(ref), 'native ' + language + ': subject retains reference');
-      check(fields.get('_replyto') === 'guest@example.com', 'native ' + language + ': reply-to preserved');
-      check(fields.get('_captcha') === 'false', 'native ' + language + ': no additional CAPTCHA');
-      check((fields.get('_next') || '').includes('sent=' + ref), 'native ' + language + ': provider return URL carries reference');
-      check(new URL(page.url()).searchParams.get('sent') === ref, 'native ' + language + ': provider return establishes success context');
+      check(intercepted.url === formSubmitUrl, `submission ${lang}: endpoint is unchanged`);
+      check(intercepted.method === 'POST', `submission ${lang}: request method is POST`);
+      let sent = {};
+      try { sent = JSON.parse(intercepted.body); } catch (error) {}
+      check(sent.name === 'Test Guest', `submission ${lang}: customer name value is sent`);
+      check(sent.email === 'guest@example.com', `submission ${lang}: customer email value is sent`);
+      check(/^AVE-\d{8}-[A-Z0-9]+$/.test(sent.request_reference || ''), `submission ${lang}: booking reference value is sent`);
+      check(sent.request_language === lang, `submission ${lang}: active language is sent`);
+      check(typeof sent.request_summary === 'string' && sent.request_summary.includes(sent.request_reference || 'NO-REFERENCE') && sent.request_summary.includes('Test Guest'), `submission ${lang}: booking summary carries reference and customer`);
+      check(typeof sent._subject === 'string' && sent._subject.includes(sent.request_reference || 'NO-REFERENCE'), `submission ${lang}: subject carries reference`);
+      check(sent._replyto === 'guest@example.com', `submission ${lang}: reply-to is correct`);
     }
-    check(await page.locator('[data-request-success]').isVisible(), 'native ' + language + ': success appears on provider return');
-    check((await page.locator('[data-form-status]').textContent() || '').trim() === '', 'native ' + language + ': no misleading email network error');
-    check(pageErrors.length === 0, 'native ' + language + ': no uncaught JavaScript error');
+    check(await page.locator('[data-request-success]').isVisible(), `submission ${lang}: success UI appears after accepted FormSubmit response`);
+    check((await page.locator('[data-contact-form]').getAttribute('aria-busy')) === 'false', `submission ${lang}: busy state clears after success`);
     await page.close();
   }
 
-  const page = await browser.newPage();
-  await page.goto(baseUrl + '/contact.html', { waitUntil: 'domcontentloaded' });
-  const invalid = await page.evaluate(() => {
-    try {
-      window.AVENTURA_CONTACT_SUBMISSION.submitNative(new FormData(), 'BAD-REFERENCE', 'ar');
-      return 'NO_ERROR';
-    } catch (error) {
-      return error.code;
-    }
+  for (const failureLang of ['ar', 'en', 'es']) {
+  const failurePage = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const retryBodies = [];
+  await failurePage.route(formSubmitUrl, async (route) => {
+    retryBodies.push(route.request().postData() || '');
+    await route.fulfill({
+      status: 500,
+      contentType: 'application/json',
+      body: JSON.stringify({ success: false })
+    });
   });
-  check(invalid === 'EMAIL_INVALID_PAYLOAD', 'native: invalid request is blocked before navigation');
-  await page.close();
+  await failurePage.goto(`${baseUrl}/contact.html?lang=${failureLang}`, { waitUntil: 'domcontentloaded' });
+  await failurePage.waitForLoadState('load').catch(() => {});
+  const failureStep = await reachFinalStep(failurePage);
+  await failureStep.locator('[name="submissionChannel"][value="email"]').check().catch(() => {});
+  const submit = failureStep.locator('[data-submit-channel-button]');
+  await submit.click();
+  await failurePage.waitForTimeout(250);
+  const statusText = String(await failurePage.locator('[data-form-status]').textContent().catch(() => '') || '').trim();
+  check(statusText.length > 0, 'submission failure: localized error status is shown');
+  check(!(await failurePage.locator('[data-request-success]').isVisible()), 'submission failure: success UI stays hidden');
+  check(!(await submit.isDisabled()), 'submission failure: submit button is re-enabled');
+  check((await failurePage.locator('[data-contact-form]').getAttribute('aria-busy')) === 'false', 'submission failure: busy state clears');
+  check(await failurePage.locator('[data-email-recovery]').isVisible(), `outage ${failureLang}: recovery actions are visible`);
+  check(await failurePage.locator('[name="email"]').inputValue() === 'guest@example.com', `outage ${failureLang}: visitor details are retained`);
+  check(await failurePage.locator('[data-contact-form]').getAttribute('data-email-error') === 'EMAIL_SERVICE_UNAVAILABLE', `outage ${failureLang}: 500 is classified correctly`);
+  const recoveryUrl = new URL(await failurePage.locator('[data-email-recovery-whatsapp]').getAttribute('href'));
+  const recoveryText = recoveryUrl.searchParams.get('text');
+  const reference = recoveryText.match(/AVE-\d{8}-[A-Z0-9]+/)[0];
+  check(recoveryUrl.hostname === 'wa.me' && recoveryText.includes('guest@example.com'), `outage ${failureLang}: WhatsApp carries the failed request`);
+  check(recoveryText.includes(reference) && statusText.includes(reference), `outage ${failureLang}: recovery and error share a reference`);
+  check(recoveryText.includes('استفسار') || recoveryText.includes('enquiry') || recoveryText.includes('consulta'), `outage ${failureLang}: fallback is an existing-request status enquiry`);
+  check(new URL(failurePage.url()).hostname === '127.0.0.1', `outage ${failureLang}: stays on own site instead of provider 500 page`);
+  check(statusText.includes('EMAIL_SERVICE_UNAVAILABLE 500'), `outage ${failureLang}: HTTP 500 diagnosis is visible`);
+  await submit.click();
+  await failurePage.waitForTimeout(250);
+  check(retryBodies.length === 2 && retryBodies.every(body => body.includes(reference)), `outage ${failureLang}: explicit retries retain the reference`);
+  await failurePage.close();
+  }
+
+  const missingTransportPage = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await missingTransportPage.route('**/assets/js/contact-submission.js*', async (route) => route.abort());
+  await missingTransportPage.goto(`${baseUrl}/contact.html?lang=en`, { waitUntil: 'domcontentloaded' });
+  await missingTransportPage.waitForLoadState('load').catch(() => {});
+  const missingTransportStep = await reachFinalStep(missingTransportPage);
+  await missingTransportStep.locator('[name="submissionChannel"][value="email"]').check().catch(() => {});
+  const missingTransportSubmit = missingTransportStep.locator('[data-submit-channel-button]');
+  await missingTransportSubmit.click();
+  await missingTransportPage.waitForTimeout(150);
+  const missingTransportStatus = String(await missingTransportPage.locator('[data-form-status]').textContent().catch(() => '') || '').trim();
+  check(missingTransportStatus.length > 0, 'missing transport: localized error status is shown');
+  check(!(await missingTransportPage.locator('[data-request-success]').isVisible()), 'missing transport: success UI stays hidden');
+  check(!(await missingTransportSubmit.isDisabled()), 'missing transport: submit button remains enabled');
+  check((await missingTransportPage.locator('[data-contact-form]').getAttribute('aria-busy')) === 'false', 'missing transport: form never gets stuck busy');
+  await missingTransportPage.close();
 } finally {
   await browser.close();
 }
 
 if (failures) {
-  console.error('\n' + failures + ' native contact browser test(s) failed.');
+  console.error(`\n${failures} contact submission browser check(s) failed.`);
   process.exit(1);
 }
-console.log('\nAll native FormSubmit browser checks passed.');
+console.log('\nAll intercepted contact submission browser checks passed.');
