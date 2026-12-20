@@ -12,7 +12,7 @@
   "send_email": [{"name":"EMAIL"}],
   "d1_databases": [{
     "binding":"DB", "database_name":"aventura-intake-pilot",
-    "database_id":"00000000-0000-0000-0000-000000000000"
+    "database_id":"16e0bb38-dd19-4b36-b4e9-7b8dbf35fdff"
   }],
   "ratelimits": [{
     "name":"LIMIT", "namespace_id":"1001",
