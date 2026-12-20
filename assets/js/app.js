@@ -1865,6 +1865,31 @@
     });
 
     // Only a redirect back from FormSubmit's successful native POST reaches this URL.
+
+    // Restore the form after returning from a native FormSubmit POST through
+    // back-forward cache: the email might have arrived despite no confirmation.
+    window.addEventListener("pageshow", function (event) {
+      if (!event.persisted || !isSubmitting) return;
+      isSubmitting = false;
+      setContactSubmitting(false);
+      var status = form.querySelector("[data-form-status]");
+      if (status) {
+        status.textContent = translate("contact.emailUnavailable") +
+          (pendingEmailRequestId ? " " + translate("contact.requestReference") + ": " + pendingEmailRequestId : "");
+        status.classList.remove("is-success");
+      }
+      var recovery = form.querySelector("[data-email-recovery]");
+      var link = form.querySelector("[data-email-recovery-whatsapp]");
+      if (pendingEmailRequestId && recovery && link &&
+          submissionTransport && typeof submissionTransport.buildWhatsAppUrl === "function") {
+        var enquiry = translate("contact.emailReceiptEnquiry") + "\n" +
+          translate("contact.requestReference") + ": " + pendingEmailRequestId + "\n\n" +
+          lastRequestMessage;
+        link.href = submissionTransport.buildWhatsAppUrl(enquiry);
+        recovery.hidden = false;
+      }
+    });
+
     var sentReference = new URLSearchParams(window.location.search).get("sent");
     if (/^AVE-\d{8}-[A-Z0-9]+$/.test(String(sentReference || ""))) {
       showRequestSuccess("email", sentReference);

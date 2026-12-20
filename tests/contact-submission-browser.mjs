@@ -143,6 +143,28 @@ try {
     await page.close();
   }
 
+  // Regression: native POST begins; Safari-style history restoration must
+  // unlock a stuck button and offer to check the existing booking reference.
+  const recovered = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await recovered.goto(baseUrl + '/contact.html?lang=ar', { waitUntil: 'domcontentloaded' });
+  await recovered.waitForLoadState('load').catch(() => {});
+  const recoveryStep = await reachFinalStep(recovered);
+  await recovered.evaluate(() => {
+    HTMLFormElement.prototype.submit = function () { window.__nativeStarted = true; };
+  });
+  await recoveryStep.locator('[data-submit-channel-button]').click();
+  check(await recovered.evaluate(() => Boolean(window.__nativeStarted)), 'recovery: direct provider POST initiated');
+  check(await recovered.locator('[data-submit-channel-button]').isDisabled(), 'recovery: submit disabled while awaiting provider');
+  await recovered.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+  check(!(await recovered.locator('[data-submit-channel-button]').isDisabled()), 'recovery: browser Back unlocks submit button');
+  const status = await recovered.locator('[data-form-status]').textContent() || '';
+  check(status.includes('قد يكون وصل'), 'recovery: Arabic uncertainty warning discourages duplicate submission');
+  check(await recovered.locator('[data-email-recovery]').isVisible(), 'recovery: WhatsApp enquiry is available');
+  const recoveryHref = await recovered.locator('[data-email-recovery-whatsapp]').getAttribute('href');
+  const enquiry = new URL(recoveryHref).searchParams.get('text') || '';
+  check(enquiry.includes('استفسار') && /AVE-\d{8}-[A-Z0-9]+/.test(enquiry), 'recovery: WhatsApp refers to existing booking without creating a duplicate');
+  await recovered.close();
+
   const page = await browser.newPage();
   await page.goto(baseUrl + '/contact.html', { waitUntil: 'domcontentloaded' });
   const invalid = await page.evaluate(() => {
