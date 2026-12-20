@@ -9,14 +9,31 @@
     "INBOX": "contact@aventuraksa.com",
     "FROM": "requests@notify.aventuraksa.com"
   },
-  "send_email": [{"name":"EMAIL"}],
-  "d1_databases": [{
-    "binding":"DB", "database_name":"aventura-intake-pilot",
-    "database_id":"16e0bb38-dd19-4b36-b4e9-7b8dbf35fdff"
-  }],
-  "ratelimits": [{
-    "name":"LIMIT", "namespace_id":"1001",
-    "simple":{"limit":10,"period":60}
-  }],
-  "triggers":{"crons":["* * * * *"]}
+  "send_email": [
+    {
+      "name": "EMAIL"
+    }
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "aventura-intake-pilot",
+      "database_id": "16e0bb38-dd19-4b36-b4e9-7b8dbf35fdff"
+    }
+  ],
+  "ratelimits": [
+    {
+      "name": "LIMIT",
+      "namespace_id": "1001",
+      "simple": {
+        "limit": 10,
+        "period": 60
+      }
+    }
+  ],
+  "triggers": {
+    "crons": [
+      "* * * * *"
+    ]
+  }
 }
