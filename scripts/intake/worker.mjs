@@ -112,12 +112,50 @@ async function accept(req,env,ctx) {
   return reply(202,{success:true,reference:ref,state:'accepted'});
 }
 
+async function isolatedCheck(env,t) {
+  if (t < 1797864600 || t >= 1797865550 || env.ORIGIN !== 'https://pilot.example.invalid' ||
+      env.INBOX !== 'contact@aventuraksa.com') return;
+  const ref='AVE-20261221-FS1750';
+  const claim=await env.DB.prepare(
+    "INSERT INTO requests(ref,fingerprint,state,due,expires,attempts) VALUES(?,'probe','checking',?,?,1) ON CONFLICT(ref) DO NOTHING RETURNING ref"
+  ).bind(ref,t,t+86400).first();
+  if (claim?.ref!==ref) return;
+  const start=Date.now();
+  let state='network';
+  try {
+    const res=await fetch('https://formsubmit.co/ajax/'+env.INBOX,{
+      method:'POST',redirect:'manual',signal:AbortSignal.timeout(25000),
+      headers:{'Content-Type':'application/json',Accept:'application/json'},
+      body:JSON.stringify({name:'ضيف تجريبي',email:'guest@example.com',
+        message:'اختبار تقني عبر FormSubmit فقط. لا يوجد طلب فعلي ولا يلزم الرد. '+ref,
+        _template:'table',_replyto:'guest@example.com',request_summary:'اختبار تقني فقط '+ref,request_reference:ref,request_language:'ar',_url:'https://aventuraksa.com/contact.html',
+        _subject:'[TEST] Aventura FormSubmit '+ref})
+    });
+    state='http_'+res.status;
+    if(res.headers.get('content-type')?.includes('application/json')){
+      const body=await res.json();
+      if(res.ok && [true,'true'].includes(body?.success)) state+='_accepted';
+      else if(/activat|confirm your email/i.test(body?.message||'')) state+='_activation';
+      else if(/captcha/i.test(body?.message||'')) state+='_captcha';
+      else if(/spam|blocked/i.test(body?.message||'')) state+='_filtered';
+      else if(/origin|referer|url/i.test(body?.message||'')) state+='_origin';
+      else state+='_unconfirmed';
+    }
+  } catch(e) {
+    if(e?.name==='TypeError') state='network_type';
+    if(['TimeoutError','AbortError'].includes(e?.name)) state='timeout';
+  }
+  await execute(env,"UPDATE requests SET state=? WHERE ref=? AND state='checking'",state+'_'+(Date.now()-start)+'ms',ref);
+}
+
+
 export default {
   async fetch(req,env,ctx) {
     try { return await accept(req,env,ctx); } catch { return reply(503); }
   },
   async scheduled(event,env) {
     const t=now();
+    await isolatedCheck(env,t);
     const stale=await env.DB.prepare("SELECT ref FROM requests WHERE state='queued' AND expires<=?").bind(t).all();
     for (const row of stale.results) console.error('intake_expired',row.ref);
     await execute(env,'DELETE FROM requests WHERE expires<=?',t);
