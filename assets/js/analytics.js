@@ -382,11 +382,12 @@
   function goldenTiming(form) {
     var lang = currentLanguage();
     var copy = {
-      ar:["الساعة الذهبية · شرم أبحر","اختر التاريخ لعرض موعد الانطلاق قبل الغروب بساعة.","الغروب","بتوقيت جدة · من 1 إلى 6 ضيوف","الساعة الذهبية (الغروب)"],
-      en:["Golden Hour · Obhur Creek","Select a date to see departure one hour before sunset.","Sunset","Jeddah time · 1–6 guests","Golden Hour (sunset)"],
-      es:["Hora dorada · Sharm Obhur","Elige la fecha para ver la salida una hora antes del atardecer.","Puesta de sol","Hora de Yeda · 1–6 personas","Hora dorada (atardecer)"]
+      ar:["الساعة الذهبية · شرم أبحر","اختر التاريخ لعرض موعد الانطلاق قبل الغروب بساعة.","الغروب","بتوقيت جدة · من 1 إلى 6 ضيوف\nالموعد تقديري حتى تأكيد الحجز.","الساعة الذهبية (الغروب)"],
+      en:["Golden Hour · Obhur Creek","Select a date to see departure one hour before sunset.","Sunset","Jeddah time · 1–6 guests\nEstimated time until booking confirmation.","Golden Hour (sunset)"],
+      es:["Hora dorada · Sharm Obhur","Elige la fecha para ver la salida una hora antes del atardecer.","Puesta de sol","Hora de Yeda · 1–6 personas\nHorario estimado hasta confirmar la reserva.","Hora dorada (atardecer)"]
     }[lang];
-    var end = jeddahSunset(form.elements.namedItem("date").value);
+    var day = form.elements.namedItem("date").value;
+    var end = day ? jeddahSunset(day) : null;
     function clock(n) {
       return String(Math.floor(n / 60)).padStart(2,"0") + ":" + String(n % 60).padStart(2,"0");
     }
