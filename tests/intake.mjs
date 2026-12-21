@@ -9,16 +9,18 @@ let deadline;
 AbortSignal.timeout=ms=>{ deadline=ms; return timeout(ms); };
 try {
   for(const [mode,expected] of Object.entries({
-    ok:'accepted',slow:'accepted',500:'http_500',429:'http_429',timeout:'timeout',
+    ok:'accepted',slow:'accepted',500:'http_500',307:'http_307',429:'http_429',timeout:'timeout',
     invalid:'invalid_response',rejected:'rejected',offline:'http_500',network:'network'
   })){
     const logs=[];
     console.info=(...args)=>logs.push(args);
     deadline=0;
     const f=fixture();
-    let calls=0;
+    let calls=0, redirectMode;
     globalThis.fetch=async(url,init)=>{
       calls++;
+      redirectMode=init.redirect;
+      if(mode==='307') return Response.redirect('https://example.invalid/other',307);
       assert.equal(JSON.parse(init.body)._cc,undefined);
       if(mode==='slow') {
         // Simulate a provider that needs 20s before confirming acceptance.
@@ -37,6 +39,7 @@ try {
     const receipts=await Promise.all([f.post(data),f.post({...data,privacy_consent_at:'later'})]);
     for(const receipt of receipts) {assert.equal(receipt.status,202);assert.equal((await receipt.json()).reference,ref);}
     await f.flush();
+    assert.equal(redirectMode,'manual');
     assert.equal(deadline,25000);
     assert.equal(logs.length,1);
     assert.deepEqual(logs[0].slice(0,2),['intake_formsubmit',expected]);

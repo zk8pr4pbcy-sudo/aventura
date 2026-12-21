@@ -25,7 +25,9 @@ async function deliver(env,ref) {
     outcome = 'network';
     try {
       const response = await fetch('https://formsubmit.co/ajax/'+env.INBOX,{
-        method:'POST',redirect:'error',signal:AbortSignal.timeout(25000),
+        // Workers compatibility 2026-04-01 rejects redirect:'error' before dispatch.
+        // Manual redirects never forward customer data. Only a 2xx acknowledgement counts.
+        method:'POST',redirect:'manual',signal:AbortSignal.timeout(25000),
         headers:{'Content-Type':'application/json',Accept:'application/json'},
         body:JSON.stringify({...data,_replyto:data.email,_subject:'Aventura '+ref,
           _url:env.ORIGIN+'/contact.html',_template:'table'})
