@@ -18,40 +18,12 @@ async function deliver(env,ref) {
   ).bind(t+180,ref,t,t).first();
   if (!row) return;
   const data = JSON.parse(row.payload);
-  let sent = false;
-  let outcome = 'retry';
-  if (row.attempts === 1) {
-    const started = Date.now();
-    outcome = 'network';
-    try {
-      const response = await fetch('https://formsubmit.co/ajax/'+env.INBOX,{
-        // Workers compatibility 2026-04-01 rejects redirect:'error' before dispatch.
-        // Manual redirects never forward customer data. Only a 2xx acknowledgement counts.
-        method:'POST',redirect:'manual',signal:AbortSignal.timeout(25000),
-        headers:{'Content-Type':'application/json',Accept:'application/json'},
-        body:JSON.stringify({...data,_replyto:data.email,_subject:'Aventura '+ref,
-          _url:env.ORIGIN+'/contact.html',_template:'table'})
-      });
-      outcome = 'http_' + response.status;
-      if (response.ok) {
-        outcome = 'invalid_response';
-        const result = await response.json();
-        sent = result?.success === true || result?.success === 'true';
-        if (sent) outcome = 'accepted';
-        else if (result?.success === false || result?.success === 'false') outcome = 'rejected';
-      }
-    } catch (error) {
-      if (['TimeoutError','AbortError'].includes(error?.name)) outcome = 'timeout';
-      else if (error?.name !== 'SyntaxError') outcome = 'network';
-    }
-    // A timeout is ambiguous. Never replay the primary request automatically.
-    console.info('intake_formsubmit', outcome, Date.now() - started);
-  }
-  if (!sent) {
+  const outcome='cloudflare';
+  {
     let receipt;
     try {
       receipt = await env.EMAIL.send({from:env.FROM,to:env.INBOX,replyTo:data.email,subject:'Aventura '+ref,
-        text:Object.entries(data).map(([k,v])=>k+' — '+v).join('\n')});
+        text:[data.request_summary,'',data.name,data.email,'',...Object.entries(data).filter(([key])=>!['request_summary','name','email'].includes(key)).map(([k,v])=>k+' — '+v)].join('\n')});
     } catch (error) {
       if (error?.code === 'E_RECIPIENT_SUPPRESSED' || error?.name === 'E_RECIPIENT_SUPPRESSED') {
         receipt = {suppressedRecipients:[env.INBOX]};
@@ -70,11 +42,15 @@ async function deliver(env,ref) {
       return;
     }
   }
-  await finish(env,ref,row.attempts,sent?'accepted_formsubmit':'accepted_backup_after_'+outcome);
+  await finish(env,ref,row.attempts,'accepted_cloudflare');
 }
 
 async function accept(req,env,ctx) {
   const u = new URL(req.url);
+  if (u.pathname===path && req.method==='GET' && u.origin===env.ORIGIN && env.DB && env.EMAIL && env.LIMIT && env.FROM && env.INBOX) {
+    await env.DB.prepare("SELECT ref,state,attempts,expires,due,payload,fingerprint FROM requests LIMIT 0").all();
+    return reply(200,{service:'aventura-intake',version:'cf1'});
+  }
   if (u.pathname !== path || req.method !== 'POST') return reply(404);
   if (!env.ORIGIN || req.headers.get('Origin') !== env.ORIGIN || u.origin !== env.ORIGIN) return reply(403);
   if (!env.DB || !env.EMAIL || !env.INBOX || !env.FROM || !env.LIMIT) return reply(503);
@@ -96,7 +72,7 @@ async function accept(req,env,ctx) {
     /^[a-zA-Z][a-zA-Z0-9_-]{0,63}$/.test(key) && typeof val==='string' && val.trim()));
   const ref=data.request_reference;
   if (!/^AVE-\d{8}-[A-Z0-9]{4,32}$/.test(ref||'') || !data.name ||
-      !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(data.email||'') ||
+      !data.email || data.email.length>254 || /[\x00-\x20\x7f,;<>]/.test(data.email) || !/^[^@]+@[^@]+\.[^@]+$/.test(data.email) ||
       !['ar','en','es'].includes(data.request_language) || !data.request_summary?.includes(ref)) return reply(400);
   const payload=JSON.stringify(data);
   const identity=JSON.stringify(Object.keys(data).sort().filter(k=>k!=='privacy_consent_at').map(k=>[k,data[k]]));

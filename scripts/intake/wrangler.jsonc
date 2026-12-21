@@ -5,7 +5,7 @@
   "workers_dev": false,
   "preview_urls": false,
   "vars": {
-    "ORIGIN": "https://pilot.example.invalid",
+    "ORIGIN": "https://aventuraksa.com",
     "INBOX": "contact@aventuraksa.com",
     "FROM": "requests@notify.aventuraksa.com"
   },
@@ -35,5 +35,11 @@
     "crons": [
       "* * * * *"
     ]
-  }
+  },
+  "routes": [
+    {
+      "pattern": "https://aventuraksa.com/api/requests",
+      "zone_name": "aventuraksa.com"
+    }
+  ]
 }
