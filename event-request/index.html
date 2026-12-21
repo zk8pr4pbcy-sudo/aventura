@@ -9,7 +9,7 @@
   <meta name="robots" content="noindex, follow">
   <meta name="theme-color" content="#fff9ef">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://www.google-analytics.com https://www.googletagmanager.com; font-src 'self' data:; connect-src 'self' https://formsubmit.co https://www.google-analytics.com https://region1.google-analytics.com https://analytics.google.com; form-action 'self' https://formsubmit.co; upgrade-insecure-requests">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://www.google-analytics.com https://www.googletagmanager.com; font-src 'self' data:; connect-src 'self' https://aventura-intake-pilot.zk8pr4pbcy.workers.dev https://www.google-analytics.com https://region1.google-analytics.com https://analytics.google.com; form-action 'self'; upgrade-insecure-requests">
   <link rel="canonical" href="https://aventuraksa.com/event-request/">
   <link rel="icon" href="assets/images/favicon.svg" type="image/svg+xml">
   <meta property="og:type" content="website">
@@ -27,15 +27,16 @@
   <link rel="stylesheet" href="assets/css/light-theme.css?v=recover-v2-20260809">
   <link rel="stylesheet" href="assets/css/event-request.css?v=20260910">
 
-  <script src="assets/js/translations.js?v=email-recovery-20261104" defer></script>
+  <script src="assets/js/translations.js?v=cf2-20261221" defer></script>
   <script src="assets/js/ga4.js?v=20260815-pdpl4" defer></script>
   <script src="assets/js/analytics.js?v=experience-rules-20261103" defer></script>
   <script src="assets/js/runtime-state.js?v=20260910" defer></script>
   <script src="assets/js/dialog-runtime.js?v=20260910" defer></script>
   <script src="assets/js/perfume-story-runtime.js?v=20260910" defer></script>
   <script src="assets/js/reveal-runtime.js?v=20260910" defer></script>
-  <script src="assets/js/app.js?v=email-recovery-20261104" defer></script>
-  <script src="assets/js/event-request.js?v=20260910" defer></script>
+  <script src="assets/js/app.js?v=cf2-20261221" defer></script>
+  <script src="assets/js/intake.js?v=cf2-20261221" defer></script>
+  <script src="assets/js/event-request.js?v=cf2-20261221" defer></script>
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -104,10 +105,6 @@
             </div>
 
             <form data-event-request-form action="event-request/" method="POST" novalidate aria-busy="false">
-              <input type="hidden" name="_subject" value="Aventura curated event request">
-              <input type="hidden" name="_template" value="table">
-              <input type="hidden" name="_replyto" value="">
-              <input type="hidden" name="_url" value="">
               <input type="hidden" name="request_type" value="curated_event">
               <input type="hidden" name="request_source" value="curated_calendar">
               <input type="hidden" name="request_language" value="">

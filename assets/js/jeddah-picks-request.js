@@ -2,11 +2,6 @@
   "use strict";
 
   var DATA_URL = "data/curated-events.json";
-  function decodeContactValue(values) {
-    return values.map(function (value) { return String.fromCharCode(value - 7); }).join("");
-  }
-
-  var ENDPOINT = "https://formsubmit.co/ajax/" + decodeContactValue([106, 118, 117, 123, 104, 106, 123, 71, 104, 125, 108, 117, 123, 124, 121, 104, 114, 122, 104, 53, 106, 118, 116]);
   var LANGS = ["ar", "en", "es"];
   var LOCALES = { ar: "ar-SA", en: "en-GB", es: "es-ES" };
   var SAUDI_TZ = "Asia/Riyadh";
@@ -369,26 +364,14 @@
       setHidden(form, "privacy_consent_at", new Date().toISOString());
 
       var payload = new FormData(form);
-      payload.append("_subject", "Aventura Jeddah picks request — " + localized(event.title, "en"));
-      payload.append("_url", root.location.href);
-      var email = form.querySelector('[name="email"]');
-      if (email && email.value.trim()) payload.append("_replyto", email.value.trim());
 
       var status = document.querySelector("[data-jpr-status]");
       var button = document.querySelector("[data-jpr-submit]");
+      if (!window.aventuraIntake) { if (status) status.textContent = copy.sendError; return; }
       if (status) status.textContent = copy.sending;
       if (button) button.disabled = true;
 
-      root.fetch(ENDPOINT, {
-        method: "POST",
-        headers: { Accept: "application/json" },
-        body: payload
-      }).then(function (response) {
-        return response.json().catch(function () { return {}; }).then(function (body) {
-          if (!response.ok || body.success === false || body.success === "false") throw new Error("submit failed");
-          return body;
-        });
-      }).then(function () {
+      window.aventuraIntake(form, payload, "picks").then(function () {
         form.hidden = true;
         var success = document.querySelector("[data-jpr-success]");
         if (success) success.hidden = false;

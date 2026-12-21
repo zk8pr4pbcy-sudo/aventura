@@ -49,7 +49,7 @@ check(!contactPage.includes('data-jpr-form'), 'main Aventura contact form remain
 check(calendarRuntime.includes('jeddah-picks/request/?source=curated-calendar&event='), 'Curated Calendar CTA routes to the isolated nested Jeddah picks request page');
 check(!calendarRuntime.includes('contact.html?source=curated-calendar'), 'Curated Calendar does not route event requests into the main contact form');
 check(requestRuntime.includes('data/curated-events.json'), 'new request reads the shared curated event data source');
-check(requestRuntime.includes('var ENDPOINT = "https://formsubmit.co/ajax/" + decodeContactValue(['), 'new request owns its protected FormSubmit transport endpoint');
+check(requestRuntime.includes('window.aventuraIntake(form, payload, "picks")'), 'picks use shared Cloudflare intake');
 check(!requestRuntime.includes(contactEmail), 'new request source does not expose the naked contact email');
 check(requestRuntime.includes('function availableDates'), 'new request owns event-day availability logic');
 check(requestRuntime.includes('dates.length === 1'), 'single-day events render a fixed non-editable date state');

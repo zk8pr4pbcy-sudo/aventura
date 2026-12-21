@@ -8,7 +8,7 @@
   <meta name="robots" content="index, follow">
   <meta name="theme-color" content="#fff9ef">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self' https://www.googletagmanager.com https://www.google.com https://www.gstatic.com https://www.recaptcha.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://www.google-analytics.com https://www.googletagmanager.com https://www.google.com https://www.gstatic.com https://www.recaptcha.net; font-src 'self' data: https://www.gstatic.com; connect-src 'self' https://formsubmit.co https://www.google-analytics.com https://region1.google-analytics.com https://analytics.google.com https://www.google.com https://www.gstatic.com https://www.recaptcha.net; frame-src 'self' https://www.google.com https://www.recaptcha.net; form-action 'self' https://formsubmit.co; upgrade-insecure-requests">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self' https://www.googletagmanager.com https://www.google.com https://www.gstatic.com https://www.recaptcha.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://www.google-analytics.com https://www.googletagmanager.com https://www.google.com https://www.gstatic.com https://www.recaptcha.net; font-src 'self' data: https://www.gstatic.com; connect-src 'self' https://aventura-intake-pilot.zk8pr4pbcy.workers.dev https://www.google-analytics.com https://region1.google-analytics.com https://analytics.google.com https://www.google.com https://www.gstatic.com https://www.recaptcha.net; frame-src 'self' https://www.google.com https://www.recaptcha.net; form-action 'self'; upgrade-insecure-requests">
   <link rel="canonical" href="https://aventuraksa.com/partners.html">
   <link rel="alternate" hreflang="ar" href="https://aventuraksa.com/partners.html">
   <link rel="alternate" hreflang="en" href="https://aventuraksa.com/partners.html?lang=en">
@@ -39,11 +39,12 @@
     .partner-provider-lang{display:none}
     html[lang="ar"] .partner-provider-lang[lang="ar"],html[lang="en"] .partner-provider-lang[lang="en"],html[lang="es"] .partner-provider-lang[lang="es"]{display:block}
   </style>
-  <script src="assets/js/translations.js?v=email-recovery-20261104" defer></script>
+  <script src="assets/js/translations.js?v=cf2-20261221" defer></script>
   <script src="assets/js/ga4.js?v=20260815-pdpl4" defer></script>
   <script src="assets/js/analytics.js?v=experience-rules-20261103" defer></script>
   <script src="assets/js/dialog-runtime.js?v=20260910" defer></script><script src="assets/js/perfume-story-runtime.js?v=20260910" defer></script><script src="assets/js/reveal-runtime.js?v=20260910" defer></script>
-<script src="assets/js/app.js?v=email-recovery-20261104" defer></script>
+<script src="assets/js/intake.js?v=cf2-20261221" defer></script>
+<script src="assets/js/app.js?v=cf2-20261221" defer></script>
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -183,7 +184,7 @@
 
         <form class="form-card partner-form-card" data-partner-form method="post" action="#" data-reveal>
           <h2 data-i18n="partners.formTitle">Collaboration profile</h2>
-          <p class="lead" data-i18n="partners.formText">Complete the essential details. WhatsApp will open with a structured message that you can review before sending.</p>
+          <p class="lead" data-i18n="partners.formText">Send your request here or continue on WhatsApp.</p>
 
           <fieldset class="partner-type-fieldset">
             <legend data-i18n="partners.typeLegend">I am applying as</legend>
@@ -276,8 +277,9 @@
           </label>
 
           <div class="form-actions">
-            <button class="btn btn-dark" type="submit" data-i18n="partners.submit">Continue on WhatsApp</button>
-            <span class="form-note" data-i18n="partners.submitNote">You can review the complete message before sending it.</span>
+            <button class="btn btn-dark" type="submit" data-channel="email" data-i18n="partners.send">Send request</button>
+            <button class="btn btn-outline-dark" type="submit" data-channel="whatsapp" data-i18n="partners.submit">Continue on WhatsApp</button>
+            <span class="form-note" data-i18n="partners.submitNote">Choose one channel to avoid duplicate requests.</span>
           </div>
           <p class="form-status" data-partner-status role="alert" aria-live="polite"></p>
 

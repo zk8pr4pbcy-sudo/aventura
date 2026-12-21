@@ -17,7 +17,6 @@ const excludedTopLevel = new Set([
 const contactEmail = ['contact', '@', 'aventuraksa', '.com'].join('');
 const whatsappNumber = ['966', '555', '884', '854'].join('');
 const displayedWhatsappNumber = ['+966', ' 55', ' 588', ' 4854'].join('');
-const ajaxEndpoint = `https://formsubmit.co/ajax/${contactEmail}`;
 const directEndpoint = `https://formsubmit.co/${contactEmail}`;
 const shift = 7;
 
@@ -100,44 +99,6 @@ function hardenSharedApp() {
     );
 
     return source;
-  });
-}
-
-function hardenEventRequestTransport() {
-  transformFile('assets/js/event-request.js', (source) => {
-    const declaration = `  var FORM_SUBMIT_ENDPOINT = "${ajaxEndpoint}";`;
-    const hardened = [
-      '  function decodeContactValue(values) {',
-      `    return values.map(function (value) { return String.fromCharCode(value - ${shift}); }).join("");`,
-      '  }',
-      '',
-      `  var FORM_SUBMIT_ENDPOINT = "https://formsubmit.co/ajax/" + decodeContactValue([${shiftedCodes(contactEmail)}]);`
-    ].join('\n');
-    return replaceRequired(source, declaration, hardened, 'legacy event request endpoint');
-  });
-
-  transformFile('assets/js/jeddah-picks-request.js', (source) => {
-    const declaration = `  var ENDPOINT = "${ajaxEndpoint}";`;
-    const hardened = [
-      '  function decodeContactValue(values) {',
-      `    return values.map(function (value) { return String.fromCharCode(value - ${shift}); }).join("");`,
-      '  }',
-      '',
-      `  var ENDPOINT = "https://formsubmit.co/ajax/" + decodeContactValue([${shiftedCodes(contactEmail)}]);`
-    ].join('\n');
-    return replaceRequired(source, declaration, hardened, 'Jeddah picks request endpoint');
-  });
-
-  transformFile('assets/js/fragrance-cards.js', (source) => {
-    const declaration = `  var ENDPOINT = "${ajaxEndpoint}";`;
-    const hardened = [
-      '  function decodeContactValue(values) {',
-      `    return values.map(function (value) { return String.fromCharCode(value - ${shift}); }).join("");`,
-      '  }',
-      '',
-      `  var ENDPOINT = "https://formsubmit.co/ajax/" + decodeContactValue([${shiftedCodes(contactEmail)}]);`
-    ].join('\n');
-    return replaceRequired(source, declaration, hardened, 'fragrance interest endpoint');
   });
 }
 
@@ -304,7 +265,9 @@ function verifyPublicArtifact() {
 copyPublicFiles();
 hardenSharedApp();
 
-hardenEventRequestTransport();
+for (const file of walkFiles(output).filter(p=>p.endsWith('.html'))) {
+  fs.writeFileSync(file,fs.readFileSync(file,'utf8').replaceAll(' https://formsubmit.co',''));
+}
 hardenContactPage();
 hardenStructuredData();
 hardenPrivacyCopy();

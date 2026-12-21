@@ -2,7 +2,7 @@ import { chromium } from 'playwright';
 
 const baseUrl = process.env.AVENTURA_TEST_BASE_URL || 'http://127.0.0.1:4173';
 let failures = 0;
-const formSubmitUrl = 'https://formsubmit.co/ajax/' + ['contact', '@', 'aventuraksa', '.com'].join('');
+const formSubmitUrl = 'https://aventura-intake-pilot.zk8pr4pbcy.workers.dev/api/requests';
 
 function check(condition, message) {
   if (condition) console.log(`✓ ${message}`);
@@ -73,12 +73,14 @@ try {
     body: JSON.stringify(fixture)
   }));
   await page.route(formSubmitUrl, async (route) => {
+    const headers = {'access-control-allow-origin':'*','access-control-allow-methods':'POST','access-control-allow-headers':'content-type'};
+    if (route.request().method()==='OPTIONS') return route.fulfill({status:204,headers});
     submitCount += 1;
     submittedPayload = route.request().postData() || '';
     await route.fulfill({
-      status: 200,
+      status: 202, headers,
       contentType: 'application/json',
-      body: JSON.stringify({ success: true })
+      body: JSON.stringify({ success: true, state:'accepted',reference:JSON.parse(submittedPayload).request_reference })
     });
   });
 

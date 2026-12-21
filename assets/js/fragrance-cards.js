@@ -1,11 +1,6 @@
 (function () {
   "use strict";
 
-  function decodeContactValue(values) {
-    return values.map(function (value) { return String.fromCharCode(value - 7); }).join("");
-  }
-
-  var ENDPOINT = "https://formsubmit.co/ajax/" + decodeContactValue([106, 118, 117, 123, 104, 106, 123, 71, 104, 125, 108, 117, 123, 124, 121, 104, 114, 122, 104, 53, 106, 118, 116]);
   var root = document.querySelector("[data-experience-detail]");
   if (!root) return;
 
@@ -244,19 +239,13 @@
       data.set("interest_consent_version", "2026-08-15");
       data.set("page", location.href);
       data.set("language", document.documentElement.lang || "");
-      data.set("_subject", "اهتمام بعطر — " + displayName(activeCard));
+      if (!window.aventuraIntake) { status.textContent = t("error"); return; }
       submit.disabled = true;
       submit.textContent = t("sending");
       status.textContent = "";
 
-      fetch(ENDPOINT, { method: "POST", headers: { Accept: "application/json" }, body: data })
-        .then(function (response) {
-          if (!response.ok) throw new Error("interest-submit-failed");
-          return response.json().catch(function () { return {}; });
-        })
-        .then(function (payload) {
-          if (payload && payload.success === false) throw new Error("interest-submit-rejected");
-          status.textContent = t("success");
+      window.aventuraIntake(form, data, "fragrance").then(function () {
+        status.textContent = t("success");
           trackInterest(activeCard);
           form.reset();
           fragranceField.value = displayName(activeCard);

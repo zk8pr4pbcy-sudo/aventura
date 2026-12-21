@@ -1877,7 +1877,6 @@
       window.open(whatsappUrl, "_blank", "noopener");
     });
 
-    // Only a redirect back from FormSubmit's successful native POST reaches this URL.
     var sentReference = new URLSearchParams(window.location.search).get("sent");
     if (/^AVE-\d{8}-[A-Z0-9]+$/.test(String(sentReference || ""))) {
       showRequestSuccess("email", sentReference);
@@ -1921,6 +1920,26 @@
       var typeKey = partnerType === "organization" ? "partners.typeOrgTitle" : "partners.typeProTitle";
       var categoryOption = form.querySelector('[name="category"] option:checked');
       var categoryText = categoryOption ? categoryOption.textContent.trim() : category;
+      if (event.submitter?.dataset.channel !== "whatsapp" && form.querySelector('[data-channel="email"]')) {
+        if (form.getAttribute("aria-busy") === "true") return;
+        var buttons = form.querySelectorAll('button[type="submit"]');
+        data.set("category", categoryText);
+        data.set("partnerType", translate(typeKey));
+        form.setAttribute("aria-busy","true");
+        buttons.forEach(function(b){ b.disabled=true; });
+        status.textContent = translate("partners.sending");
+        Promise.resolve().then(function(){return window.aventuraIntake(form, data, "partner");}).then(function(ref){
+          form.reset();
+          status.textContent = translate("partners.received")+" "+ref;
+          status.classList.add("is-success");
+        }).catch(function(){
+          status.textContent = translate("partners.failed");
+        }).finally(function(){
+          form.setAttribute("aria-busy","false");
+          buttons.forEach(function(b){ b.disabled=false; });
+        });
+        return;
+      }
       var requestId = "COL-" + new Date().toISOString().slice(0, 10).replace(/-/g, "") + "-" + Math.random().toString(36).slice(2, 6).toUpperCase();
       var lines = [
         translate("partners.whatsappIntro"),
