@@ -68,10 +68,27 @@ try {
 
     // Selecting sunset through the general sea form applies the same product rules.
     await open('sea');
-    await page.locator('#time').fill('12:00');
-    await page.locator('#duration').selectOption('half-day');
+    assert.equal(await page.locator('#time').isVisible(), false);
     await continueStep();
+    assert.equal(await page.locator('form').getAttribute('data-current-request-step'), '1');
+    await page.locator('[name=seaJourney][value=seaTour]').check();
+    await page.locator('#time').fill('10:00');
+    await page.locator('#duration').selectOption('half-day');
     await page.locator('[name=seaJourney][value=seaSunset]').check();
+    await page.locator('#date').fill('2027-01-20');
+    const timing = page.locator('[data-experience-timing]');
+    assert.ok(await timing.isVisible());
+    assert.match(await timing.innerText(), /17:05.*18:05/);
+    await page.locator('#date').fill('2027-06-21');
+    assert.match(await timing.innerText(), /18:08.*19:08/);
+    await page.locator("#guests").fill("2");
+    await continueStep();
+    assert.equal(await page.locator("form").getAttribute("data-current-request-step"), "2");
+    assert.match(await summary(), /18:08.*19:08/);
+    assert.ok(!(await summary()).includes('10:00'));
+    await page.locator('[data-request-step="2"] [data-request-back]').click();
+    await page.locator('#date').fill('');
+    assert.equal(await page.locator('[name=requestDeparture]').isDisabled(), true);
     assert.equal(await page.locator('#time').inputValue(), '');
     assert.equal(await page.locator('#duration').inputValue(), '');
     assert.equal(await page.locator('#guests').getAttribute('max'), '6');

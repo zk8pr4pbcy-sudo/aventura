@@ -192,7 +192,7 @@
     if (document.getElementById("aventura-dynamic-request-styles")) return;
     var style = document.createElement("style");
     style.id = "aventura-dynamic-request-styles";
-    style.textContent = ".dynamic-request-panel{grid-column:1/-1;margin-top:.35rem;padding:1.25rem;border:1px solid rgba(22,38,54,.14);border-radius:18px;background:rgba(255,255,255,.72);animation:aventuraPanelIn .28s ease both}.dynamic-request-panel .dynamic-note{margin:0;padding:.8rem 1rem;border-radius:12px;background:rgba(201,168,106,.13)}.dynamic-request-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}.dynamic-request-grid .full{grid-column:1/-1}.dynamic-choice{min-width:0;margin:0;padding:0;border:0}.dynamic-choice legend,.dynamic-addons legend{margin:0 0 .7rem;font-weight:700}.dynamic-choice-grid,.dynamic-addons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem}.dynamic-choice-grid label,.dynamic-addons label{display:flex;align-items:flex-start;gap:.65rem;padding:.8rem;border:1px solid rgba(22,38,54,.12);border-radius:12px;background:#fff;cursor:pointer}.dynamic-choice-grid input,.dynamic-addons input{margin-top:.18rem}.dynamic-addons{min-width:0;margin:0;padding:0;border:0}@keyframes aventuraPanelIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}@media(max-width:720px){.dynamic-request-grid,.dynamic-choice-grid,.dynamic-addons{grid-template-columns:1fr}}";
+    style.textContent = "#seaJourneyPicker{grid-column:1/-1;min-width:0}.golden-schedule:not([hidden]){grid-column:1/-1;white-space:pre-line;background:#fcf8ef;color:#172940;border:1px solid #dbc89e;border-radius:16px;padding:1rem;line-height:1.9;font-variant-numeric:tabular-nums}.golden-schedule::first-line{font-weight:700;color:#795a26;font-size:1.08rem}.dynamic-request-panel{grid-column:1/-1;margin-top:.35rem;padding:1.25rem;border:1px solid rgba(22,38,54,.14);border-radius:18px;background:rgba(255,255,255,.72);animation:aventuraPanelIn .28s ease both}.dynamic-request-panel .dynamic-note{margin:0;padding:.8rem 1rem;border-radius:12px;background:rgba(201,168,106,.13)}.dynamic-request-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}.dynamic-request-grid .full{grid-column:1/-1}.dynamic-choice{min-width:0;margin:0;padding:0;border:0}.dynamic-choice legend,.dynamic-addons legend{margin:0 0 .7rem;font-weight:700}.dynamic-choice-grid,.dynamic-addons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem}.dynamic-choice-grid label,.dynamic-addons label{display:flex;align-items:flex-start;gap:.65rem;padding:.8rem;border:1px solid rgba(22,38,54,.12);border-radius:12px;background:#fff;cursor:pointer}.dynamic-choice-grid input,.dynamic-addons input{margin-top:.18rem}.dynamic-addons{min-width:0;margin:0;padding:0;border:0}@keyframes aventuraPanelIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}@media(max-width:720px){.dynamic-request-grid,.dynamic-choice-grid,.dynamic-addons{grid-template-columns:1fr}}";
     document.head.appendChild(style);
   }
 
@@ -351,6 +351,49 @@
     en: {experience:"Selected experience", duration:"Journey duration", hour:"One hour", eightHours:"8 hours", departure:"Departure time", sunset:"The journey starts one hour before sunset. The exact departure time is shared when the booking is confirmed.", desert:"Departure is coordinated around sunset on the journey date and travel time to the location.", transport:"Included transport", standard:"Private standard vehicle", vip:"Private VIP vehicle"},
     es: {experience:"Experiencia seleccionada", duration:"Duración del recorrido", hour:"Una hora", eightHours:"8 horas", departure:"Hora de salida", sunset:"El paseo comienza una hora antes de la puesta de sol. La hora exacta se comunica al confirmar la reserva.", desert:"La salida se coordina según la puesta de sol en la fecha del recorrido y el tiempo de traslado al lugar.", transport:"Transporte incluido", standard:"Vehículo privado estándar", vip:"Vehículo privado VIP"}
   };
+  // NOAA solar equations, apparent sunset at sea level (zenith 90.833 degrees).
+  // Iterate at the event itself. The input is a Jeddah calendar day, never device time.
+  function jeddahSunset(day) {
+    var midnight = Date.parse(day + "T00:00:00Z");
+    if (!Number.isFinite(midnight)) return null;
+    var rad = Math.PI / 180, latitude = 21.4858 * rad, longitude = 39.1925;
+    var minutes = 900;
+    for (var i = 0; i < 3; i++) {
+      var t = (midnight / 86400000 + minutes / 1440 - 10957.5) / 36525;
+      var l = ((280.46646 + t * (36000.76983 + 0.0003032 * t)) % 360) * rad;
+      var m = (357.52911 + t * (35999.05029 - 0.0001537 * t)) * rad;
+      var e = 0.016708634 - t * (0.000042037 + 0.0000001267 * t);
+      var omega = (125.04 - 1934.136 * t) * rad;
+      var tilt = (23.439291 - 0.0130042 * t + 0.00256 * Math.cos(omega)) * rad;
+      var center = (1.914602 - 0.004817 * t) * Math.sin(m) +
+        (0.019993 - 0.000101 * t) * Math.sin(2*m) + 0.000289 * Math.sin(3*m);
+      var apparent = l + (center - 0.00569 - 0.00478 * Math.sin(omega)) * rad;
+      var decl = Math.asin(Math.sin(tilt) * Math.sin(apparent));
+      var y = Math.pow(Math.tan(tilt / 2), 2);
+      var eq = 4 / rad * (y*Math.sin(2*l) - 2*e*Math.sin(m) +
+        4*e*y*Math.sin(m)*Math.cos(2*l) - 0.5*y*y*Math.sin(4*l) - 1.25*e*e*Math.sin(2*m));
+      var angle = Math.acos((Math.cos(90.833*rad) - Math.sin(latitude)*Math.sin(decl)) /
+        (Math.cos(latitude)*Math.cos(decl))) / rad;
+      minutes = 720 - 4 * (longitude - angle) - eq;
+    }
+    return Math.round(minutes) + 180; // Saudi Arabia UTC+03:00
+  }
+
+  function goldenTiming(form) {
+    var lang = currentLanguage();
+    var copy = {
+      ar:["الساعة الذهبية · شرم أبحر","اختر التاريخ لعرض موعد الانطلاق قبل الغروب بساعة.","الغروب","بتوقيت جدة · من 1 إلى 6 ضيوف","الساعة الذهبية (الغروب)"],
+      en:["Golden Hour · Obhur Creek","Select a date to see departure one hour before sunset.","Sunset","Jeddah time · 1–6 guests","Golden Hour (sunset)"],
+      es:["Hora dorada · Sharm Obhur","Elige la fecha para ver la salida una hora antes del atardecer.","Puesta de sol","Hora de Yeda · 1–6 personas","Hora dorada (atardecer)"]
+    }[lang];
+    var end = jeddahSunset(form.elements.namedItem("date").value);
+    function clock(n) {
+      return String(Math.floor(n / 60)).padStart(2,"0") + ":" + String(n % 60).padStart(2,"0");
+    }
+    var times = end === null ? "" : clock(end-60) + " · " + copy[2] + " " + clock(end);
+    return {title:copy[0], prompt:copy[1], times:times, zone:copy[3], option:copy[4]};
+  }
+
   var selectedSeaJourney = "";
 
   function activeExperienceId(type) {
@@ -380,7 +423,9 @@
     var title = rules.title ? dictionary[rules.title] : "";
     setSummary("requestExperience", copy.experience, title);
     setSummary("requestDuration", copy.duration, rules.hours ? (rules.hours === 1 ? copy.hour : copy.eightHours) : "");
-    setSummary("requestDeparture", copy.departure, rules.departure ? copy.sunset : (type === "desert" ? copy.desert : ""));
+    var golden = rules.departure ? goldenTiming(form) : null;
+    var waiting = type === "sea" && !experienceId && !selectedSeaJourney;
+    setSummary("requestDeparture", copy.departure, golden ? (golden.times ? golden.times + " (UTC+03:00)" : "") : (type === "desert" ? copy.desert : ""));
     setSummary("requestTransport", copy.transport, rules.transport ? copy[rules.transport] : "");
     var identity = form.elements.namedItem("requestExperienceId");
     var previousExperienceId = identity.value;
@@ -389,7 +434,7 @@
 
     ["time", "duration"].forEach(function (name) {
       var field = form.elements.namedItem(name);
-      var fixed = name === "duration" ? Boolean(rules.hours) : Boolean(rules.departure || type === "desert");
+      var fixed = waiting || (name === "duration" ? Boolean(rules.hours) : Boolean(rules.departure || type === "desert"));
       field.closest(".field").hidden = fixed;
       field.disabled = fixed;
       if (fixed) field.value = "";
@@ -403,7 +448,12 @@
     if (info) {
       var notes = [];
       if (rules.hours) notes.push(copy.duration + ": " + (rules.hours === 1 ? copy.hour : copy.eightHours));
-      if (rules.departure) notes.push(copy.sunset);
+      info.setAttribute("role", "status");
+      info.classList.toggle("golden-schedule", Boolean(golden));
+      if (golden) {
+        notes.unshift(golden.title);
+        notes.push(golden.times ? copy.departure + " " + golden.times : golden.prompt, golden.zone);
+      }
       else if (type === "desert") notes.push(copy.desert);
       info.textContent = notes.join("\n");
       info.hidden = !notes.length;
@@ -497,6 +547,29 @@
     var secondGrid = document.querySelector('[data-request-step="2"] [data-request-step-grid]');
     if (!select || !secondGrid) return;
 
+    var picker = document.getElementById("seaJourneyPicker");
+    var showPicker = select.value === "sea" && !requestedSeaJourneyFromUrl();
+    if (!showPicker && picker) picker.remove();
+    if (showPicker && (!picker || picker.lang !== currentLanguage())) {
+      if (picker) picker.remove();
+      picker = document.createElement("div");
+      picker.id = "seaJourneyPicker";
+      picker.lang = currentLanguage();
+      picker.className = "full dynamic-request-grid";
+      picker.innerHTML = itemMarkup(REQUEST_CONFIG.sea.items.find(function (item) {
+        return item.name === "seaJourney";
+      }), FORM_TEXT[currentLanguage()]);
+      var sunsetChoice = picker.querySelector('[value="seaSunset"]');
+      sunsetChoice.nextElementSibling.textContent = goldenTiming(select.form).option;
+      Array.from(picker.querySelectorAll("input")).forEach(function (radio) {
+        radio.checked = radio.value === selectedSeaJourney;
+      });
+      picker.addEventListener("change", function (event) {
+        selectedSeaJourney = event.target.value;
+        renderDynamicRequestFields();
+      });
+      select.closest(".field").after(picker);
+    }
     var existing = document.getElementById("dynamicRequestPanel");
     var saved = [];
     if (existing && existing.getAttribute("data-request-type") === select.value) {
@@ -521,11 +594,9 @@
     panel.setAttribute("data-request-type", select.value);
     panel.className = "dynamic-request-panel";
     panel.setAttribute("aria-live", "polite");
-    var requestQuery = new URLSearchParams(window.location.search);
-    var directSeaRequest = rules.type === "sea" && Boolean(SEA_JOURNEY_BY_ITEM[requestQuery.get("request") || requestQuery.get("service")]);
     var items = config.items.filter(function (item) {
       if (rules.type === "sea" && item.name === "seaMood") return false;
-      if (directSeaRequest && item.name === "seaJourney") return false;
+      if (item.name === "seaJourney") return false;
       return true;
     }).map(function (item) {
       if (item.kind !== "addons") return item;
@@ -557,12 +628,6 @@
         else field.value = state.value;
       });
     });
-    var requestedSeaJourney = selectedSeaJourney || requestedSeaJourneyFromUrl();
-    var seaChoice = requestedSeaJourney && panel.querySelector('[name="seaJourney"][value="' + requestedSeaJourney + '"]');
-    if (seaChoice) {
-      seaChoice.checked = true;
-    }
-
     var detailGroup = secondGrid.querySelector("[data-request-details]");
     var message = document.getElementById("message");
     var messageWrapper = message && message.closest(".field");
@@ -573,11 +638,6 @@
     setMinimumDate(panel);
     updateConditionalFields(panel);
     panel.addEventListener("change", function (event) {
-      if (event.target.name === "seaJourney") {
-        selectedSeaJourney = event.target.value;
-        renderDynamicRequestFields();
-        return;
-      }
       updateConditionalFields(panel);
       notifyRequestDetailsUpdated();
     });
@@ -599,6 +659,16 @@
 
   function initializeRequestTypes() {
     addDynamicStyles();
+    var date = document.querySelector("[data-contact-form] #date");
+    if (date) {
+      function refreshDeparture() {
+        if (select.value === "sea" && activeExperienceId("sea") === "golden-hour") {
+          applyExperienceRules("sea", "golden-hour");
+        }
+      }
+      date.addEventListener("input", refreshDeparture);
+      date.addEventListener("change", refreshDeparture);
+    }
     updateRequestTypeOptions(currentLanguage());
     var select=document.getElementById("type");
     if(select)select.addEventListener("change",function(){selectedSeaJourney="";renderDynamicRequestFields();if(window.AVENTURA_TRACK)window.AVENTURA_TRACK("request_type_select",{requestType:select.value});});
