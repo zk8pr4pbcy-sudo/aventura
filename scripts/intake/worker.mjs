@@ -1,5 +1,6 @@
 import {mail,valid} from './email.mjs';
-// Fixed destinations only. Never log payloads, provider responses or addresses.
+import {acknowledge} from './confirmation.mjs';
+// Internal mail uses a fixed destination. Never log payloads, provider responses or addresses.
 const path = '/api/requests';
 const reply = (status, body = {success:false}) => Response.json(body, {
   status, headers:{'Cache-Control':'no-store'}
@@ -8,7 +9,7 @@ const execute = (env,sql,...args) => env.DB.prepare(sql).bind(...args).run();
 const now = () => Math.floor(Date.now()/1000);
 
 async function finish(env,ref,attempt,state) {
-  await execute(env, "UPDATE requests SET payload=NULL,state=? WHERE ref=? AND attempts=?",state,ref,attempt);
+  return execute(env, "UPDATE requests SET payload=NULL,state=? WHERE ref=? AND attempts=?",state,ref,attempt);
 }
 
 async function deliver(env,ref) {
@@ -42,14 +43,15 @@ async function deliver(env,ref) {
       return;
     }
   }
-  await finish(env,ref,row.attempts,'accepted_cloudflare');
+  const done=await finish(env,ref,row.attempts,'accepted_cloudflare');
+  if(done.meta.changes) await acknowledge(env,data);
 }
 
 async function accept(req,env,ctx) {
   const u = new URL(req.url);
   if (u.pathname===path && req.method==='GET' && (u.origin===env.ORIGIN || u.origin==='https://aventura-intake-pilot.zk8pr4pbcy.workers.dev') && env.DB && env.EMAIL && env.LIMIT && env.FROM && env.INBOX) {
     await env.DB.prepare("SELECT ref,state,attempts,expires,due,payload,fingerprint FROM requests LIMIT 0").bind().all();
-    return reply(200,{service:'aventura-intake',version:'cf2'});
+    return reply(200,{service:'aventura-intake',version:'cf3',receipts:env.CUSTOMER_RECEIPTS==='enabled'});
   }
   if (u.pathname !== path || req.method !== 'POST') return reply(404);
   if (!env.ORIGIN || req.headers.get('Origin') !== env.ORIGIN || (u.origin !== env.ORIGIN && u.origin !== 'https://aventura-intake-pilot.zk8pr4pbcy.workers.dev')) return reply(403);
@@ -107,5 +109,8 @@ export default {
     await execute(env,'DELETE FROM requests WHERE expires<=?',t);
     const batch=await env.DB.prepare("SELECT ref FROM requests WHERE state='queued' AND due<=? ORDER BY due LIMIT 10").bind(t).all();
     await Promise.all(batch.results.map(row=>deliver(env,row.ref)));
+    if(await env.DB.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='customer_receipts'").bind().first()){
+      await execute(env,'DELETE FROM customer_receipts WHERE created<=?',t-86400);
+    }
   }
 };
