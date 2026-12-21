@@ -6,8 +6,8 @@ const reply = (status, body = {success:false}) => Response.json(body, {
 const execute = (env,sql,...args) => env.DB.prepare(sql).bind(...args).run();
 const now = () => Math.floor(Date.now()/1000);
 
-async function finish(env,ref,attempt) {
-  await execute(env, "UPDATE requests SET payload=NULL,state='sent' WHERE ref=? AND attempts=?",ref,attempt);
+async function finish(env,ref,attempt,state) {
+  await execute(env, "UPDATE requests SET payload=NULL,state=? WHERE ref=? AND attempts=?",state,ref,attempt);
 }
 
 async function deliver(env,ref) {
@@ -19,15 +19,16 @@ async function deliver(env,ref) {
   if (!row) return;
   const data = JSON.parse(row.payload);
   let sent = false;
+  let outcome = 'retry';
   if (row.attempts === 1) {
     const started = Date.now();
-    let outcome = 'network';
+    outcome = 'network';
     try {
       const response = await fetch('https://formsubmit.co/ajax/'+env.INBOX,{
         method:'POST',redirect:'error',signal:AbortSignal.timeout(25000),
         headers:{'Content-Type':'application/json',Accept:'application/json'},
         body:JSON.stringify({...data,_replyto:data.email,_subject:'Aventura '+ref,
-          _url:env.ORIGIN+'/contact.html',_template:'table',_captcha:'false'})
+          _url:env.ORIGIN+'/contact.html',_template:'table'})
       });
       outcome = 'http_' + response.status;
       if (response.ok) {
@@ -45,18 +46,29 @@ async function deliver(env,ref) {
     console.info('intake_formsubmit', outcome, Date.now() - started);
   }
   if (!sent) {
+    let receipt;
     try {
-      await env.EMAIL.send({from:env.FROM,to:env.INBOX,replyTo:data.email,subject:'Aventura '+ref,
+      receipt = await env.EMAIL.send({from:env.FROM,to:env.INBOX,replyTo:data.email,subject:'Aventura '+ref,
         text:Object.entries(data).map(([k,v])=>k+' — '+v).join('\n')});
-      sent = true;
-    } catch {
-      console.error('intake_mail_retry',ref,row.attempts);
-      await execute(env,"UPDATE requests SET due=? WHERE ref=? AND attempts=?",
-        now()+Math.min(3600,60*2**Math.min(6,row.attempts-1)),ref,row.attempts);
+    } catch (error) {
+      if (error?.code === 'E_RECIPIENT_SUPPRESSED' || error?.name === 'E_RECIPIENT_SUPPRESSED') {
+        receipt = {suppressedRecipients:[env.INBOX]};
+      } else {
+        console.error('intake_mail_retry',ref,row.attempts);
+        await execute(env,"UPDATE requests SET due=? WHERE ref=? AND attempts=?",
+          now()+Math.min(3600,60*2**Math.min(6,row.attempts-1)),ref,row.attempts);
+        return;
+      }
+    }
+    if(receipt?.suppressedRecipients?.length || receipt?.permanentBounces?.length) {
+      // Keep the payload for manual recovery until expiry. Do not resend to a blocked inbox.
+      await execute(env,"UPDATE requests SET state=? WHERE ref=? AND attempts=?",
+        'blocked_after_'+outcome,ref,row.attempts);
+      console.error('intake_mail_blocked',ref);
       return;
     }
   }
-  await finish(env,ref,row.attempts);
+  await finish(env,ref,row.attempts,sent?'accepted_formsubmit':'accepted_backup_after_'+outcome);
 }
 
 async function accept(req,env,ctx) {
@@ -98,49 +110,12 @@ async function accept(req,env,ctx) {
   return reply(202,{success:true,reference:ref,state:'accepted'});
 }
 
-
-async function isolatedCheck(env,t) {
-  if (t < 1797849518 || t >= 1797850418 || env.ORIGIN !== 'https://pilot.example.invalid' ||
-      env.INBOX !== 'contact@aventuraksa.com') return;
-  const ref='AVE-20261221-FS1340';
-  const claim=await env.DB.prepare(
-    "INSERT INTO requests(ref,fingerprint,state,due,expires,attempts) VALUES(?,'probe','checking',?,?,1) ON CONFLICT(ref) DO NOTHING RETURNING ref"
-  ).bind(ref,t,t+86400).first();
-  if (claim?.ref!==ref) return;
-  const start=Date.now();
-  let state='network';
-  try {
-    const res=await fetch('https://formsubmit.co/ajax/'+env.INBOX,{
-      method:'POST',redirect:'error',signal:AbortSignal.timeout(45000),
-      headers:{'Content-Type':'application/json',Accept:'application/json'},
-      body:JSON.stringify({name:'ضيف تجريبي',email:'guest@example.com',
-        message:'اختبار تقني عبر FormSubmit فقط. لا يوجد طلب فعلي ولا يلزم الرد. '+ref,
-        request_reference:ref,request_language:'ar',_url:'https://aventuraksa.com/contact.html',
-        _subject:'[TEST] Aventura FormSubmit '+ref})
-    });
-    state='http_'+res.status;
-    if(res.headers.get('content-type')?.includes('application/json')){
-      const body=await res.json();
-      if(res.ok && [true,'true'].includes(body?.success)) state+='_accepted';
-      else if(/activat|confirm your email/i.test(body?.message||'')) state+='_activation';
-      else if(/captcha/i.test(body?.message||'')) state+='_captcha';
-      else if(/spam|blocked/i.test(body?.message||'')) state+='_filtered';
-      else if(/origin|referer|url/i.test(body?.message||'')) state+='_origin';
-      else state+='_unconfirmed';
-    }
-  } catch(e) {
-    if(['TimeoutError','AbortError'].includes(e?.name)) state='timeout';
-  }
-  await execute(env,"UPDATE requests SET state=? WHERE ref=? AND state='checking'",state+'_'+(Date.now()-start)+'ms',ref);
-}
-
 export default {
   async fetch(req,env,ctx) {
     try { return await accept(req,env,ctx); } catch { return reply(503); }
   },
   async scheduled(event,env) {
     const t=now();
-    await isolatedCheck(env,t);
     const stale=await env.DB.prepare("SELECT ref FROM requests WHERE state='queued' AND expires<=?").bind(t).all();
     for (const row of stale.results) console.error('intake_expired',row.ref);
     await execute(env,'DELETE FROM requests WHERE expires<=?',t);

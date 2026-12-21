@@ -53,6 +53,8 @@ try {
       assert.equal(calls,1);
     }
     assert.equal(f.messages.length,expected==='accepted'?0:1);
+    assert.equal(f.db.prepare('SELECT state FROM requests').get().state,
+      expected==='accepted'?'accepted_formsubmit':'accepted_backup_after_'+(mode==='offline'?'retry':expected));
     if(f.messages.length) {
       assert.equal(f.messages[0].to,f.env.INBOX);
       assert.ok(f.messages[0].text.includes(data.request_summary));
@@ -62,6 +64,25 @@ try {
     f.db.exec('UPDATE requests SET expires=0');await f.cron();
     assert.equal(f.db.prepare('SELECT count(*) n FROM requests').get().n,0);
     console.log(mode,'passed');
+  }
+  for(const failure of ['suppressedRecipients','permanentBounces','exception']){
+    const blocked=fixture();
+    let attempts=0;
+    globalThis.fetch=async()=>new Response('',{status:500});
+    blocked.env.EMAIL.send=async()=>{
+      attempts++;
+      if(failure==='exception') throw Object.assign(Error(),{code:'E_RECIPIENT_SUPPRESSED'});
+      return {[failure]:['example']};
+    };
+    await blocked.post(data);await blocked.flush();
+    blocked.db.exec('UPDATE requests SET due=0');
+    await blocked.cron();
+    assert.equal(attempts,1);
+    const row=blocked.db.prepare('SELECT state,payload FROM requests').get();
+    assert.equal(row.state,'blocked_after_http_500');
+    assert.ok(row.payload);
+    blocked.db.exec('UPDATE requests SET expires=0');await blocked.cron();
+    assert.equal(blocked.db.prepare('SELECT count(*) n FROM requests').get().n,0);
   }
   const f=fixture();
   assert.equal((await f.post(data,'https://other.invalid')).status,403);
