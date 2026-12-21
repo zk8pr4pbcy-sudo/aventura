@@ -61,3 +61,18 @@ try {
   f.env.DB=null;assert.equal((await f.post(data)).status,503);
   console.log('rejection checks passed');
 } finally { globalThis.fetch=original; }
+for(const form_kind of ['picks','event','fragrance','partner','contact']){
+  const f=fixture();
+  const input={...data,form_kind,name:'<Guest>',phone:'٠٥٥١٢٣٤٥٦٧',email:form_kind==='contact'?data.email:'',
+    interest_consent:'yes',fragrance:'Test',event_title:'Test',attendance_date:'2027-01-15',guests:'2',
+    consent:'yes',partnerType:'org',category:'tour',country:'SA',city:'Jeddah',message:'Details',
+    request_summary:'طلب\nرقم: '+ref+'\nاسم: <Guest>\nجوال: ٠٥٥١٢٣٤٥٦٧\nتفاصيل: <script>'};
+  assert.equal((await f.post(input)).status,202);await f.flush();
+  const [msg]=f.messages;
+  assert.equal(msg.html.split('&lt;Guest&gt;').length,2);
+  assert.ok(msg.html.includes('https://wa.me/966551234567')&&msg.html.includes('tel:+966551234567'));
+  assert.equal(msg.html.includes('mailto:'),form_kind==='contact');
+  assert.ok(!/request_summary|<script>|privacy_consent_at/.test(msg.html));
+  assert.equal((await f.post({...input,email:'bad\r\nBcc:x@example.com'})).status,400);
+  console.log(form_kind,'passed');
+}

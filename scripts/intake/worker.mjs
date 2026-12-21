@@ -1,3 +1,4 @@
+import {mail,valid} from './email.mjs';
 // Fixed destinations only. Never log payloads, provider responses or addresses.
 const path = '/api/requests';
 const reply = (status, body = {success:false}) => Response.json(body, {
@@ -22,8 +23,7 @@ async function deliver(env,ref) {
   {
     let receipt;
     try {
-      receipt = await env.EMAIL.send({from:env.FROM,to:env.INBOX,replyTo:data.email,subject:'Aventura '+ref,
-        text:[data.request_summary,'',data.name,data.email,'',...Object.entries(data).filter(([key])=>!['request_summary','name','email'].includes(key)).map(([k,v])=>k+' — '+v)].join('\n')});
+      receipt = await env.EMAIL.send({from:env.FROM,to:env.INBOX,...mail(data)});
     } catch (error) {
       if (error?.code === 'E_RECIPIENT_SUPPRESSED' || error?.name === 'E_RECIPIENT_SUPPRESSED') {
         receipt = {suppressedRecipients:[env.INBOX]};
@@ -49,7 +49,7 @@ async function accept(req,env,ctx) {
   const u = new URL(req.url);
   if (u.pathname===path && req.method==='GET' && (u.origin===env.ORIGIN || u.origin==='https://aventura-intake-pilot.zk8pr4pbcy.workers.dev') && env.DB && env.EMAIL && env.LIMIT && env.FROM && env.INBOX) {
     await env.DB.prepare("SELECT ref,state,attempts,expires,due,payload,fingerprint FROM requests LIMIT 0").bind().all();
-    return reply(200,{service:'aventura-intake',version:'cf1'});
+    return reply(200,{service:'aventura-intake',version:'cf2'});
   }
   if (u.pathname !== path || req.method !== 'POST') return reply(404);
   if (!env.ORIGIN || req.headers.get('Origin') !== env.ORIGIN || (u.origin !== env.ORIGIN && u.origin !== 'https://aventura-intake-pilot.zk8pr4pbcy.workers.dev')) return reply(403);
@@ -72,10 +72,9 @@ async function accept(req,env,ctx) {
     /^[a-zA-Z][a-zA-Z0-9_-]{0,63}$/.test(key) && typeof val==='string' && val.trim()));
   const ref=data.request_reference;
   if (!/^AVE-\d{8}-[A-Z0-9]{4,32}$/.test(ref||'') || !data.name ||
-      !data.email || data.email.length>254 || /[\x00-\x20\x7f,;<>]/.test(data.email) || !/^[^@]+@[^@]+\.[^@]+$/.test(data.email) ||
-      !['ar','en','es'].includes(data.request_language) || !data.request_summary?.includes(ref)) return reply(400);
+      !['ar','en','es'].includes(data.request_language) || !valid(data)) return reply(400);
   const payload=JSON.stringify(data);
-  const identity=JSON.stringify(Object.keys(data).sort().filter(k=>k!=='privacy_consent_at').map(k=>[k,data[k]]));
+  const identity=JSON.stringify(Object.keys(data).sort().filter(k=>k!=='privacy_consent_at' && k!=='interest_consent_at').map(k=>[k,data[k]]));
   const fingerprint=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(identity)))).join('.');
   const t=now();
   const result=await execute(env,"INSERT INTO requests(ref,fingerprint,payload,state,due,expires) VALUES(?,?,?,'queued',?,?) ON CONFLICT(ref) DO NOTHING",ref,fingerprint,payload,t,t+86400);
