@@ -39,10 +39,12 @@ for (const body of [{}, {message:'not accepted'}, null]) {
 const html = transport(async () => ({ok:true, status:200, json:async () => { throw new SyntaxError('HTML'); }}));
 await assert.rejects(html.api.sendEmail(validPayload), error => error.code === 'EMAIL_INVALID_RESPONSE');
 for (const success of [true, 'true']) {
-  const item = transport(async () => ({ok:true, status:200, json:async () => ({success})}));
+  const item = transport(async () => ({ok:true, status:202, json:async () => ({success,state:'accepted',reference:validPayload.get('request_reference')})}));
   assert.equal((await item.api.sendEmail(validPayload)).success, success);
   assert.equal(item.cleared(), true);
 }
+const mismatch=transport(async()=>({ok:true,status:202,json:async()=>({success:true,state:'accepted',reference:'wrong'})}));
+await assert.rejects(mismatch.api.sendEmail(validPayload),error=>error.code==='EMAIL_INVALID_RESPONSE');
 const network = transport(async () => { throw new TypeError('Failed to fetch'); });
 await assert.rejects(network.api.sendEmail(validPayload), error => error.code === 'EMAIL_NETWORK');
 let signal;

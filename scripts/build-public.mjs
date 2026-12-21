@@ -103,21 +103,6 @@ function hardenSharedApp() {
   });
 }
 
-function hardenContactTransport() {
-  transformFile('assets/js/contact-submission.js', (source) => {
-    const declarations = `  var FORM_SUBMIT_ENDPOINT = "${ajaxEndpoint}";\n  var WHATSAPP_NUMBER = "${whatsappNumber}";`;
-    const hardenedDeclarations = [
-      '  function decodeContactValue(values) {',
-      `    return values.map(function (value) { return String.fromCharCode(value - ${shift}); }).join("");`,
-      '  }',
-      '',
-      `  var FORM_SUBMIT_ENDPOINT = "https://formsubmit.co/ajax/" + decodeContactValue([${shiftedCodes(contactEmail)}]);`,
-      `  var WHATSAPP_NUMBER = decodeContactValue([${shiftedCodes(whatsappNumber)}]);`
-    ].join('\n');
-    return replaceRequired(source, declarations, hardenedDeclarations, 'contact submission destinations');
-  });
-}
-
 function hardenEventRequestTransport() {
   transformFile('assets/js/event-request.js', (source) => {
     const declaration = `  var FORM_SUBMIT_ENDPOINT = "${ajaxEndpoint}";`;
@@ -318,7 +303,7 @@ function verifyPublicArtifact() {
 
 copyPublicFiles();
 hardenSharedApp();
-hardenContactTransport();
+
 hardenEventRequestTransport();
 hardenContactPage();
 hardenStructuredData();

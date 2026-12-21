@@ -1838,7 +1838,7 @@
         }
         isSubmitting = true;
         setContactSubmitting(true);
-        submissionTransport.sendEmail(submissionData).then(function () {
+        Promise.resolve().then(function () { return submissionTransport.sendEmail(submissionData); }).then(function () {
           pendingEmailRequestId = "";
           isSubmitting = false;
           setContactSubmitting(false);
@@ -1853,6 +1853,7 @@
             status.textContent = translate(errorKey) + " " + translate("contact.requestReference") + ": " + requestId + " [" + code + (error && error.status ? " " + error.status : "") + "]";
             status.classList.remove("is-success");
           }
+          if (error && error.status === 409) pendingEmailRequestId = "";
           var recoveryLink = form.querySelector("[data-email-recovery-whatsapp]");
           if (emailRecovery && recoveryLink && typeof submissionTransport.buildWhatsAppUrl === "function") {
             var enquiry = translate("contact.emailReceiptEnquiry") + "\n" + translate("contact.requestReference") + ": " + requestId + "\n\n" + lastRequestMessage;

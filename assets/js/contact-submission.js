@@ -5,7 +5,7 @@
     return values.map(function (value) { return String.fromCharCode(value - 7); }).join("");
   }
 
-  var FORM_SUBMIT_ENDPOINT = "https://formsubmit.co/ajax/" + decodeContactValue([106, 118, 117, 123, 104, 106, 123, 71, 104, 125, 108, 117, 123, 124, 121, 104, 114, 122, 104, 53, 106, 118, 116]);
+  var INTAKE_ENDPOINT = "https://aventura-intake-pilot.zk8pr4pbcy.workers.dev/api/requests";
   var WHATSAPP_NUMBER = decodeContactValue([64, 61, 61, 60, 60, 60, 63, 63, 59, 63, 60, 59]);
   var EMAIL_TIMEOUT_MS = 25000;
 
@@ -16,7 +16,6 @@
     return error;
   }
 
-  // Use the JSON format documented by FormSubmit's AJAX fetch endpoint.
   // Preserve repeated field names without losing values.
   function serializeFormPayload(payload) {
     var fields = {};
@@ -34,6 +33,8 @@
         !String(fields.request_summary || "").trim()) {
       throw deliveryError("EMAIL_INVALID_PAYLOAD");
     }
+    fields.email = fields.email.trim();
+    fields.name = fields.name.trim();
     return JSON.stringify(fields);
   }
 
@@ -51,7 +52,8 @@
         reject(deliveryError("EMAIL_TIMEOUT"));
         if (controller) controller.abort();
       }, EMAIL_TIMEOUT_MS);
-      window.fetch(FORM_SUBMIT_ENDPOINT, {
+      window.fetch(INTAKE_ENDPOINT, {
+        redirect: "error", credentials: "omit",
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: body,
@@ -72,6 +74,9 @@
           if (body.success !== true && body.success !== "true") {
             throw deliveryError("EMAIL_INVALID_RESPONSE", response.status);
           }
+          if (response.status !== 202 || body.state !== "accepted" || body.reference !== payload.get("request_reference")) {
+            throw deliveryError("EMAIL_INVALID_RESPONSE", response.status);
+          }
           return body;
         });
       }).then(resolve, function (error) {
@@ -82,53 +87,14 @@
     });
   }
 
-  // Standard browser navigation avoids third-party AJAX CORS response restrictions.
-  // FormSubmit itself redirects here only after handling the POST.
-  function submitNative(payload, requestId, language) {
-    if (!/^AVE-\d{8}-[A-Z0-9]+$/.test(String(requestId || ""))) {
-      throw deliveryError("EMAIL_INVALID_PAYLOAD");
-    }
-    var values = JSON.parse(serializeFormPayload(payload));
-    var next = new window.URL(window.location.href.split("#")[0]);
-    next.search = "";
-    next.searchParams.set("sent", requestId);
-    if (language && language !== "ar") next.searchParams.set("lang", language);
-
-    var outgoing = document.createElement("form");
-    outgoing.method = "POST";
-    outgoing.action = "https://formsubmit.co/" + decodeContactValue([106, 118, 117, 123, 104, 106, 123, 71, 104, 125, 108, 117, 123, 124, 121, 104, 114, 122, 104, 53, 106, 118, 116]);
-    outgoing.enctype = "application/x-www-form-urlencoded";
-    outgoing.style.display = "none";
-    outgoing.setAttribute("aria-hidden", "true");
-
-    function appendField(name, value) {
-      var input = document.createElement("input");
-      input.type = "hidden";
-      input.name = name;
-      input.value = String(value);
-      outgoing.appendChild(input);
-    }
-    Object.keys(values).forEach(function (name) { appendField(name, values[name]); });
-    appendField("_next", next.href);
-    appendField("_captcha", "false");
-    document.body.appendChild(outgoing);
-    try {
-      window.HTMLFormElement.prototype.submit.call(outgoing);
-    } catch (error) {
-      outgoing.remove();
-      throw error;
-    }
-  }
-
   function buildWhatsAppUrl(message) {
     return "https://wa.me/" + WHATSAPP_NUMBER + "?text=" + encodeURIComponent(message || "");
   }
 
   window.AVENTURA_CONTACT_SUBMISSION = Object.freeze({
-    formSubmitEndpoint: FORM_SUBMIT_ENDPOINT,
+    intakeEndpoint: INTAKE_ENDPOINT,
     whatsappNumber: WHATSAPP_NUMBER,
     sendEmail: sendEmail,
-    submitNative: submitNative,
     buildWhatsAppUrl: buildWhatsAppUrl
   });
 }());

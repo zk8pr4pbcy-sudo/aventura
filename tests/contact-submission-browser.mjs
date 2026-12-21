@@ -1,7 +1,7 @@
 import { chromium } from 'playwright';
 
 const baseUrl = process.env.AVENTURA_TEST_BASE_URL || 'http://127.0.0.1:4173';
-const formSubmitUrl = 'https://formsubmit.co/ajax/' + ['contact', '@', 'aventuraksa', '.com'].join('');
+const intakeUrl = 'https://aventura-intake-pilot.zk8pr4pbcy.workers.dev/api/requests';
 let failures = 0;
 
 function check(condition, message) {
@@ -101,7 +101,7 @@ try {
     let intercepted = null;
     page.on('pageerror', (error) => errors.push(error.message));
 
-    await page.route(formSubmitUrl, async (route) => {
+    await page.route(intakeUrl, async (route) => {
       const request = route.request();
       intercepted = {
         method: request.method(),
@@ -109,9 +109,9 @@ try {
         body: request.postData() || ''
       };
       await route.fulfill({
-        status: 200,
+        status: 202, headers: {'Access-Control-Allow-Origin':new URL(baseUrl).origin},
         contentType: 'application/json',
-        body: JSON.stringify({ success: true })
+        body: JSON.stringify({ success: true, state:'accepted', reference:request.postDataJSON().request_reference })
       });
     });
 
@@ -125,12 +125,13 @@ try {
     await page.waitForTimeout(250);
 
     check(errors.length === 0, `submission ${lang}: no uncaught JavaScript errors`);
-    check(Boolean(intercepted), `submission ${lang}: FormSubmit request is issued`);
+    check(Boolean(intercepted), `submission ${lang}: Cloudflare request is issued`);
     if (intercepted) {
-      check(intercepted.url === formSubmitUrl, `submission ${lang}: endpoint is unchanged`);
+      check(intercepted.url === intakeUrl, `submission ${lang}: endpoint is unchanged`);
       check(intercepted.method === 'POST', `submission ${lang}: request method is POST`);
       let sent = {};
       try { sent = JSON.parse(intercepted.body); } catch (error) {}
+      check(sent.privacy_consent === 'yes' && sent.submissionChannel === 'email', 'Cloudflare consent and channel');
       check(sent.name === 'Test Guest', `submission ${lang}: customer name value is sent`);
       check(sent.email === 'guest@example.com', `submission ${lang}: customer email value is sent`);
       check(/^AVE-\d{8}-[A-Z0-9]+$/.test(sent.request_reference || ''), `submission ${lang}: booking reference value is sent`);
@@ -139,7 +140,7 @@ try {
       check(typeof sent._subject === 'string' && sent._subject.includes(sent.request_reference || 'NO-REFERENCE'), `submission ${lang}: subject carries reference`);
       check(sent._replyto === 'guest@example.com', `submission ${lang}: reply-to is correct`);
     }
-    check(await page.locator('[data-request-success]').isVisible(), `submission ${lang}: success UI appears after accepted FormSubmit response`);
+    check(await page.locator('[data-request-success]').isVisible(), `submission ${lang}: success UI appears after accepted Cloudflare response`);
     check((await page.locator('[data-contact-form]').getAttribute('aria-busy')) === 'false', `submission ${lang}: busy state clears after success`);
     await page.close();
   }
@@ -147,10 +148,10 @@ try {
   for (const failureLang of ['ar', 'en', 'es']) {
   const failurePage = await browser.newPage({ viewport: { width: 390, height: 844 } });
   const retryBodies = [];
-  await failurePage.route(formSubmitUrl, async (route) => {
+  await failurePage.route(intakeUrl, async (route) => {
     retryBodies.push(route.request().postData() || '');
     await route.fulfill({
-      status: 500,
+      status: 500, headers: {'Access-Control-Allow-Origin':new URL(baseUrl).origin},
       contentType: 'application/json',
       body: JSON.stringify({ success: false })
     });

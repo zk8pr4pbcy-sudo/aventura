@@ -55,9 +55,9 @@ for (const file of htmlFiles) {
   check(!/assets\/js\/[^"']*recovery[^"']*\.js/i.test(html), `${file}: no recovery runtime reference`);
 }
 
-// FormSubmit transport is owned by contact-submission.js, never app.js.
-check(submission.includes('FORM_SUBMIT_ENDPOINT'), 'contact-submission.js owns the FormSubmit endpoint constant');
-check(submission.includes('formsubmit.co'), 'contact-submission.js owns the FormSubmit destination');
+// Intake transport is owned by contact-submission.js, never app.js.
+check(submission.includes('INTAKE_ENDPOINT'), 'contact-submission.js owns the Cloudflare endpoint constant');
+check(submission.includes('https://aventura-intake-pilot.zk8pr4pbcy.workers.dev/api/requests'), 'contact-submission.js owns the Cloudflare destination');
 check(submission.includes('window.AVENTURA_CONTACT_SUBMISSION'), 'contact-submission.js exposes the submission runtime API');
 check(!app.includes('FORM_SUBMIT_ENDPOINT'), 'app.js does not own the FormSubmit endpoint constant');
 check(!app.includes('formsubmit.co'), 'app.js does not own the FormSubmit destination');

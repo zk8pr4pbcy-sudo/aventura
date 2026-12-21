@@ -18,23 +18,23 @@ function check(condition, message) {
   }
 }
 
-const transportRef = 'assets/js/contact-submission.js?v=ajax-recovery-20261220';
+const transportRef = 'assets/js/contact-submission.js?v=cloudflare-20261221';
 check((contact.split(transportRef).length - 1) === 1, 'contact page loads the submission transport exactly once');
 check(contact.indexOf(transportRef) < contact.indexOf('assets/js/app.js'), 'submission transport loads before app.js');
 
 check(transport.includes('function decodeContactValue(values)'), 'transport decodes protected contact identifiers at runtime');
-check(transport.includes('var FORM_SUBMIT_ENDPOINT = "https://formsubmit.co/ajax/" + decodeContactValue(['), 'transport owns the protected FormSubmit endpoint');
+check(transport.includes('var INTAKE_ENDPOINT = "https://aventura-intake-pilot.zk8pr4pbcy.workers.dev/api/requests"'), 'transport owns the Cloudflare endpoint');
 check(transport.includes('var WHATSAPP_NUMBER = decodeContactValue(['), 'transport owns the protected WhatsApp delivery number');
 check(!transport.includes(contactEmail), 'transport source does not expose the naked contact email');
 check(!transport.includes(whatsappNumber), 'transport source does not expose the naked WhatsApp number');
 check(transport.includes('function sendEmail(payload)'), 'transport exposes email delivery');
-check(transport.includes('window.fetch(FORM_SUBMIT_ENDPOINT'), 'transport owns the network fetch');
+check(transport.includes('window.fetch(INTAKE_ENDPOINT'), 'transport owns the network fetch');
 check(transport.includes('method: "POST"'), 'transport keeps email submission as POST');
 check(transport.includes('headers: { "Content-Type": "application/json", Accept: "application/json" }'), 'transport sends documented JSON content type');
 check(transport.includes('body: body'), 'transport sends serialized JSON body');
 check(transport.includes('function serializeFormPayload(payload)'), 'transport serializes all named form fields');
 check(transport.includes('EMAIL_INVALID_PAYLOAD'), 'transport rejects incomplete payload before any request');
-check(transport.includes('!response.ok || body.success === false || body.success === "false"'), 'transport rejects failed FormSubmit responses');
+check(transport.includes('!response.ok || body.success === false || body.success === "false"'), 'transport rejects failed intake responses');
 check(transport.includes('function buildWhatsAppUrl(message)'), 'transport owns WhatsApp URL construction');
 check(transport.includes('"https://wa.me/" + WHATSAPP_NUMBER'), 'transport builds the same WhatsApp destination');
 check(transport.includes('window.AVENTURA_CONTACT_SUBMISSION = Object.freeze'), 'transport exposes a stable frozen API');
@@ -43,11 +43,11 @@ check(!app.includes('FORM_SUBMIT_ENDPOINT'), 'app.js no longer owns the FormSubm
 check(!app.includes('sendRequestWithFormSubmit'), 'app.js no longer owns FormSubmit transport logic');
 check(!app.includes('window.fetch('), 'app.js no longer owns contact network fetch');
 check(app.includes('var submissionTransport = window.AVENTURA_CONTACT_SUBMISSION'), 'app.js binds the transport through its public API');
-check(app.includes('submissionTransport.sendEmail(submissionData)'), 'app.js sends email through the FormSubmit AJAX transport without navigating away');
-check(transport.includes('function submitNative(payload, requestId, language)'), 'transport uses a CORS-free browser navigation to the same FormSubmit provider');
-check(transport.includes('window.HTMLFormElement.prototype.submit.call(outgoing)'), 'transport performs a direct browser POST');
-check(transport.includes('appendField("_next", next.href)'), 'transport requests a return redirect only after provider handling');
-check(app.includes('showRequestSuccess("email", requestId)'), 'success is only shown after a confirmed accepted FormSubmit AJAX response');
+check(app.includes('submissionTransport.sendEmail(submissionData)'), 'app.js sends email through the Cloudflare transport without navigating away');
+check(!transport.includes('formsubmit.co') && !transport.includes('submitNative'), 'no third-party replay');
+check(transport.includes('body.reference !== payload.get("request_reference")') && transport.includes('response.status !== 202'), 'verify receipt');
+check(contact.includes("connect-src 'self' https://aventura-intake-pilot.zk8pr4pbcy.workers.dev"), 'CSP allows Cloudflare intake');
+check(app.includes('showRequestSuccess("email", requestId)'), 'success is only shown after a confirmed accepted Cloudflare response');
 check(app.includes('submissionTransport.buildWhatsAppUrl(enquiry)'), 'WhatsApp recovery checks the original request rather than creating a duplicate');
 check(app.includes('submissionData.set("request_reference", requestId)'), 'app.js still owns request reference preparation');
 check(app.includes('submissionData.set("request_language", getActiveLanguage())'), 'app.js still owns active language preparation');
