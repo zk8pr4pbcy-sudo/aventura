@@ -2,7 +2,7 @@
   "name": "aventura-intake-pilot",
   "main": "worker.mjs",
   "compatibility_date": "2026-04-01",
-  "workers_dev": false,
+  "workers_dev": true,
   "preview_urls": false,
   "vars": {
     "ORIGIN": "https://aventuraksa.com",
@@ -35,11 +35,5 @@
     "crons": [
       "* * * * *"
     ]
-  },
-  "routes": [
-    {
-      "pattern": "https://aventuraksa.com/api/requests",
-      "zone_name": "aventuraksa.com"
-    }
-  ]
+  }
 }

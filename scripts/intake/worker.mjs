@@ -47,12 +47,12 @@ async function deliver(env,ref) {
 
 async function accept(req,env,ctx) {
   const u = new URL(req.url);
-  if (u.pathname===path && req.method==='GET' && u.origin===env.ORIGIN && env.DB && env.EMAIL && env.LIMIT && env.FROM && env.INBOX) {
-    await env.DB.prepare("SELECT ref,state,attempts,expires,due,payload,fingerprint FROM requests LIMIT 0").all();
+  if (u.pathname===path && req.method==='GET' && (u.origin===env.ORIGIN || u.origin==='https://aventura-intake-pilot.zk8pr4pbcy.workers.dev') && env.DB && env.EMAIL && env.LIMIT && env.FROM && env.INBOX) {
+    await env.DB.prepare("SELECT ref,state,attempts,expires,due,payload,fingerprint FROM requests LIMIT 0").bind().all();
     return reply(200,{service:'aventura-intake',version:'cf1'});
   }
   if (u.pathname !== path || req.method !== 'POST') return reply(404);
-  if (!env.ORIGIN || req.headers.get('Origin') !== env.ORIGIN || u.origin !== env.ORIGIN) return reply(403);
+  if (!env.ORIGIN || req.headers.get('Origin') !== env.ORIGIN || (u.origin !== env.ORIGIN && u.origin !== 'https://aventura-intake-pilot.zk8pr4pbcy.workers.dev')) return reply(403);
   if (!env.DB || !env.EMAIL || !env.INBOX || !env.FROM || !env.LIMIT) return reply(503);
   if (!(await env.LIMIT.limit({key:req.headers.get('CF-Connecting-IP') || 'unknown'})).success) return reply(429);
   if (req.headers.get('Content-Type')?.split(';')[0] !== 'application/json') return reply(415);
@@ -90,7 +90,16 @@ async function accept(req,env,ctx) {
 
 export default {
   async fetch(req,env,ctx) {
-    try { return await accept(req,env,ctx); } catch { return reply(503); }
+    const cors = req.headers.get('Origin')===env.ORIGIN && new URL(req.url).pathname===path;
+    let res;
+    if (req.method==='OPTIONS' && cors) {
+      res=new Response(null,{status:204,headers:{'Access-Control-Allow-Methods':'POST, GET','Access-Control-Allow-Headers':'Content-Type','Access-Control-Max-Age':'600'}});
+    } else {
+      try { res=await accept(req,env,ctx); } catch { res=reply(503); }
+    }
+    if(cors) res.headers.set('Access-Control-Allow-Origin',env.ORIGIN);
+    res.headers.set('Vary','Origin');
+    return res;
   },
   async scheduled(event,env) {
     const t=now();
