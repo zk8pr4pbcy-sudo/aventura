@@ -1,7 +1,7 @@
 {
-  "version": "1.8.18",
+  "version": "1.8.19",
   "windowDays": 14,
-  "lastReviewed": "2026-12-09",
+  "lastReviewed": "2026-12-23",
   "reviewedBy": "Salem + Aventura team",
   "publishingScope": "website_only",
   "imagePolicy": {
@@ -66,143 +66,6 @@
     }
   },
   "events": [
-    {
-      "id": "agrofood-propack-jeddah-2026",
-      "active": true,
-      "priority": 8,
-      "startDate": "2026-12-08",
-      "endDate": "2026-12-10",
-      "title": {
-        "ar": "Agrofood وProPack جدة 2026",
-        "en": "Agrofood & ProPack Jeddah 2026",
-        "es": "Agrofood y ProPack Yeda 2026"
-      },
-      "category": {
-        "ar": "أغذية وزراعة وتغليف • أعمال",
-        "en": "Agriculture, food & packaging trade",
-        "es": "Agricultura, alimentación y embalaje"
-      },
-      "focusLabel": {
-        "ar": "مستثمرون • مشترون • موردون • وفود",
-        "en": "Investors • Buyers • Suppliers • Delegations",
-        "es": "Inversores • Compradores • Proveedores • Delegaciones"
-      },
-      "summary": {
-        "ar": "معرضان تجاريان متزامنان للزراعة والمنتجات الغذائية وحلول التغليف والطباعة والبلاستيك، يجمعان المنتجين والمستوردين والموردين والشركات في جدة.",
-        "en": "Co-located trade exhibitions for agriculture, food products, packaging, printing and plastics, connecting producers, importers and suppliers in Jeddah.",
-        "es": "Ferias comerciales simultáneas de agricultura, alimentación, embalaje, impresión y plásticos que reúnen productores, importadores y proveedores en Yeda."
-      },
-      "location": {
-        "ar": "مركز جدة للمعارض والفعاليات (JCEE)",
-        "en": "Jeddah Center for Exhibitions and Events (JCEE)",
-        "es": "Centro de Exposiciones y Eventos de Yeda (JCEE)"
-      },
-      "timeLabels": {
-        "ar": "يوميًا: 4:00 م–10:00 م",
-        "en": "Daily: 4:00 PM–10:00 PM",
-        "es": "Diario: 16:00–22:00"
-      },
-      "aventuraPlan": {
-        "ar": "استقبال الوفود التجارية • نقل خاص من المطار والفندق • تنسيق زيارة المعرض • عشاء أعمال • تجربة جدة التاريخية خلال فترة الإقامة",
-        "en": "Trade delegation reception • Private airport and hotel transfers • Exhibition visit coordination • Business dinner • Historic Jeddah experience during the stay",
-        "es": "Recepción de delegaciones comerciales • Traslados privados desde aeropuerto y hotel • Coordinación de la visita • Cena de negocios • Yeda Histórica durante la estancia"
-      },
-      "audience": {
-        "ar": "شركات الزراعة والأغذية والمصانع والمستوردون والمصدرون وموردو التغليف والطباعة والمشترون والمستثمرون",
-        "en": "Agriculture and food businesses, manufacturers, importers, exporters, packaging and printing suppliers, trade buyers and investors",
-        "es": "Empresas agrícolas y alimentarias, fabricantes, importadores, exportadores, proveedores de embalaje e impresión, compradores e inversores"
-      },
-      "ticketing": {
-        "status": "organiser_info",
-        "ar": "يعلن المنظم التسجيل المجاني للزيارة ويوفر رابطًا للتسجيل، لكن لم يُتحقق من إتمام إصدار بطاقة الدخول؛ أكّدها مع المنظم قبل الحجز.",
-        "en": "The organiser advertises free visitor registration and provides a form; successful badge issuance has not been verified. Confirm with the organiser before booking.",
-        "es": "El organizador anuncia registro gratuito y ofrece un formulario, pero no se ha verificado la emisión del pase. Confírmalo antes de reservar."
-      },
-      "image": "assets/images/event-corporate.webp",
-      "imageAlt": {
-        "ar": "تنسيق أفنتورا لضيافة وفد تجاري في جدة",
-        "en": "Aventura hospitality for a trade delegation in Jeddah",
-        "es": "Hospitalidad de Aventura para una delegación comercial en Yeda"
-      },
-      "imageRights": {
-        "source": "Existing repository asset designated Aventura-owned; original commercial license and photographer attribution not independently audited",
-        "commercialUse": true,
-        "attributionRequired": false,
-        "independentRightsAudit": "pending"
-      },
-      "sourceUrl": "https://agrofoodjeddah.com/secure-your-visit/",
-      "verification": {
-        "checkedOn": "2026-12-09",
-        "status": "confirmed",
-        "notes": "22 Nov: official visitor page reconfirms 8–10 Dec, Jeddah Center for Exhibitions & Events, ProPack co-location and registration, business owners and supply-chain audience. https://agrofoodjeddah.com/secure-your-visit/ Rechecked 25 Nov: official page confirms dates, venue and registration link; badge issuance not tested. 2 Dec: official visitor page reconfirms dates and venue, also lists co-located Khairat Makkah Festival second edition. 9 Dec: organiser visitor page reconfirms dates, venue and Khairat Makkah; SPA 2 Dec confirms trade exhibitions https://www.spa.gov.sa/en/N2741102."
-      }
-    },
-    {
-      "id": "idws-water-sustainability-jeddah-2026",
-      "active": false,
-      "priority": 9,
-      "startDate": "2026-12-14",
-      "endDate": "2026-12-16",
-      "title": {
-        "ar": "مؤتمر الابتكار في استدامة المياه 2026",
-        "en": "Innovation Driven Water Sustainability Conference 2026",
-        "es": "Conferencia de Innovación para la Sostenibilidad del Agua 2026"
-      },
-      "category": {
-        "ar": "مؤتمرات دولية واستدامة",
-        "en": "International conference & sustainability",
-        "es": "Conferencia internacional y sostenibilidad"
-      },
-      "focusLabel": {
-        "ar": "قيادات حكومية • مستثمرون • تنفيذيون • VIP",
-        "en": "Government leaders • Investors • Executives • VIP",
-        "es": "Líderes públicos • Inversores • Ejecutivos • VIP"
-      },
-      "summary": {
-        "ar": "مؤتمر دولي يجمع صناع القرار والمستثمرين والشركات والخبراء لبحث ابتكارات أمن المياه والاستدامة والشراكات.",
-        "en": "International conference bringing decision-makers, investors, businesses and experts together around water security, innovation and partnerships.",
-        "es": "Congreso internacional que reúne responsables, inversores, empresas y expertos en seguridad hídrica, innovación y alianzas."
-      },
-      "location": {
-        "ar": "فندق الريتز كارلتون، جدة",
-        "en": "The Ritz-Carlton, Jeddah",
-        "es": "The Ritz-Carlton, Yeda"
-      },
-      "aventuraPlan": {
-        "ar": "استقبال وتنقل الوفود الدولية • تنسيق اجتماعات وضيافة تنفيذية • عشاء خاص • تجربة جدة التاريخية أو البحر بعد الجلسات",
-        "en": "International delegation reception and transfers • Executive meeting and hospitality coordination • Private dinner • Historic Jeddah or Red Sea after sessions",
-        "es": "Recepción y traslados de delegaciones • Reuniones y hospitalidad ejecutiva • Cena privada • Yeda Histórica o Mar Rojo tras las sesiones"
-      },
-      "audience": {
-        "ar": "قيادات قطاع المياه والجهات الحكومية والمرافق والمستثمرون والشركات التقنية والمتحدثون والوفود الدولية",
-        "en": "Water-sector leaders, government bodies, utilities, investors, technology firms, speakers and international delegations",
-        "es": "Líderes del agua, entidades públicas, operadores, inversores, empresas tecnológicas, ponentes y delegaciones internacionales"
-      },
-      "ticketing": {
-        "status": "organiser_info",
-        "ar": "صفحة التذاكر الرسمية تعرض حاليًا بطاقات مدفوعة للمعرض والمؤتمر وVIP؛ انتهى تاريخ العرض المبكر المذكور (30 سبتمبر 2026). تحقق من السعر النهائي والتوافر قبل الحجز.",
-        "en": "The official ticket page currently lists paid exhibition, delegate and VIP passes; its early-bird deadline (30 Sep 2026) has passed. Reconfirm current pricing and availability before booking.",
-        "es": "La página oficial ofrece pases de pago para exposición, congreso y VIP; el plazo de preventa (30 sep 2026) ya pasó. Confirma el precio y la disponibilidad antes de reservar."
-      },
-      "image": "assets/images/event-corporate.webp",
-      "imageAlt": {
-        "ar": "ضيافة أفنتورا للوفود الدولية في مؤتمر جدة",
-        "en": "Aventura hospitality for international conference delegations in Jeddah",
-        "es": "Hospitalidad de Aventura para delegaciones internacionales en Yeda"
-      },
-      "imageRights": {
-        "source": "Existing Aventura repository asset; ownership claimed in project metadata but original commercial license and photographer attribution not independently audited",
-        "commercialUse": true,
-        "attributionRequired": false,
-        "independentRightsAudit": "pending"
-      },
-      "sourceUrl": "https://idwsc.com/",
-      "verification": {
-        "checkedOn": "2026-12-02",
-        "status": "confirmed",
-        "notes": "Official homepage now announces Road to IDWS 14–16 Dec in Rabigh, Beijing, London and Madrid, invitation only. Previous Ritz-Carlton Jeddah public event listing withdrawn from display pending confirmation of subsequent phase. https://idwsc.com/"
-      }
-    },
     {
       "id": "international-trade-exchange-expo-2027",
       "active": true,
@@ -270,83 +133,154 @@
       }
     },
     {
-      "id": "jewel-of-saudi-jeddah-2026",
-      "active": false,
-      "featured": false,
-      "priority": 10,
-      "startDate": "2026-12-18",
-      "endDate": "2026-12-20",
-      "title": {
-        "ar": "جوهرة السعودية 2026 — جدة",
-        "en": "Jewel of Saudi 2026 — Jeddah",
-        "es": "Jewel of Saudi 2026 — Yeda"
-      },
-      "category": {
-        "ar": "مجوهرات وصناعة ومعرض أعمال B2B",
-        "en": "Jewellery manufacturing & B2B trade",
-        "es": "Joyería, fabricación y comercio B2B"
-      },
-      "focusLabel": {
-        "ar": "مشترون دوليون • مصنعون • وفود VIP",
-        "en": "International buyers • Manufacturers • VIP delegations",
-        "es": "Compradores internacionales • Fabricantes • Delegaciones VIP"
-      },
-      "summary": {
-        "ar": "معرض دولي متخصص في المجوهرات ومعدات تصنيعها، ويجمع المشترين المستضافين والمصنعين والوفود التجارية.",
-        "en": "International B2B exhibition for fine jewellery and manufacturing machinery, bringing together hosted buyers, manufacturers and trade missions.",
-        "es": "Feria internacional B2B de joyería y maquinaria que reúne compradores invitados, fabricantes y delegaciones comerciales."
-      },
-      "location": {
-        "ar": "جدة سوبر دوم، جدة",
-        "en": "Jeddah Superdome, Jeddah",
-        "es": "Jeddah Superdome, Yeda"
-      },
-      "aventuraPlan": {
-        "ar": "استقبال الوفود التجارية • تنقل خاص • تنسيق زيارة المعرض بعد تأكيد الدخول • عشاء أعمال أو جولة جدة التاريخية خلال الإقامة",
-        "en": "Trade delegation welcome • Private transfers • Exhibition visit subject to confirmed admission • Business dinner or Historic Jeddah experience during the stay",
-        "es": "Recepción de delegaciones comerciales • Traslados privados • Visita sujeta a confirmación de acceso • Cena de negocios o Yeda Histórica durante la estancia"
-      },
-      "audience": {
-        "ar": "المصنعون والموزعون وتجار المجوهرات والمشترون الدوليون والوفود التجارية وكبار الضيوف",
-        "en": "Jewellery manufacturers, distributors, retailers, international buyers, trade delegations and VIP guests",
-        "es": "Fabricantes, distribuidores, joyeros, compradores internacionales, delegaciones comerciales e invitados VIP"
-      },
-      "ticketing": {
-        "status": "organiser_info",
-        "ar": "يوفر الموقع الرسمي رابط تسجيل الزوار؛ لم يُختبر إصدار تصريح الدخول، ويجب تأكيد شروط التسجيل قبل الحجز.",
-        "en": "The organiser provides a visitor registration link; badge issuance has not been tested. Confirm entry requirements before booking.",
-        "es": "El organizador ofrece registro de visitantes, pero no se ha probado la emisión de pases. Confirma los requisitos antes de reservar."
-      },
+      "active": true,
       "image": "assets/images/event-corporate.webp",
-      "imageAlt": {
-        "ar": "ضيافة أفنتورا للوفود التجارية في جدة",
-        "en": "Aventura hospitality for trade delegations in Jeddah",
-        "es": "Hospitalidad de Aventura para delegaciones comerciales en Yeda"
-      },
       "imageRights": {
-        "source": "Existing repository asset designated Aventura-owned; underlying commercial rights documentation not independently audited",
+        "source": "Existing repository asset designated Aventura-owned; original commercial license and photographer attribution not independently audited",
         "commercialUse": true,
         "attributionRequired": false,
         "independentRightsAudit": "pending"
       },
-      "sourceUrl": "https://jewelofsaudi.com/",
+      "imageAlt": {
+        "ar": "ضيافة أفنتورا للوفود في جدة",
+        "en": "Aventura delegation hospitality in Jeddah",
+        "es": "Hospitalidad de Aventura para delegaciones en Yeda"
+      },
+      "aventuraPlan": {
+        "ar": "استقبال المطار • نقل خاص • ضيافة الوفود • جولات خاصة خلال الإقامة",
+        "en": "Airport reception • Private transfers • Delegation hospitality • Private tours during the stay",
+        "es": "Recepción en aeropuerto • Traslados privados • Hospitalidad • Visitas privadas durante la estancia"
+      },
+      "id": "saudi-sleep-medicine-2026",
+      "priority": 9,
+      "startDate": "2026-12-25",
+      "endDate": "2026-12-26",
+      "title": {
+        "ar": "المؤتمر السعودي الثاني لطب النوم",
+        "en": "2nd Saudi Sleep Medicine Conference",
+        "es": "Segundo Congreso Saudí de Medicina del Sueño"
+      },
+      "category": {
+        "ar": "مؤتمر طبي",
+        "en": "Medical conference",
+        "es": "Congreso médico"
+      },
+      "focusLabel": {
+        "ar": "وفود طبية • شركات • خبراء",
+        "en": "Medical delegations • Companies • Experts",
+        "es": "Delegaciones médicas • Empresas • Expertos"
+      },
+      "summary": {
+        "ar": "مؤتمر علمي يجمع مختصين محليين ودوليين في طب النوم مع معرض مصاحب.",
+        "en": "Scientific meeting of local and international sleep medicine specialists with an industry exhibition.",
+        "es": "Encuentro científico de especialistas nacionales e internacionales en medicina del sueño con exposición sectorial."
+      },
+      "location": {
+        "ar": "سويس أوتيل جدة الحمراء",
+        "en": "Swissotel Jeddah Al Hamra",
+        "es": "Swissotel Jeddah Al Hamra"
+      },
+      "audience": {
+        "ar": "الأطباء والباحثون والشركات الراعية",
+        "en": "Clinicians, researchers and sponsors",
+        "es": "Médicos, investigadores y patrocinadores"
+      },
+      "ticketing": {
+        "status": "organiser_info",
+        "ar": "التسجيل لدى المنظم؛ تحقق من التوافر.",
+        "en": "Register with the organiser; confirm availability.",
+        "es": "Registro con el organizador; confirma disponibilidad."
+      },
+      "sourceUrl": "https://sleep.sa/conference-2026",
       "verification": {
-        "checkedOn": "2026-11-18",
+        "checkedOn": "2026-12-23",
         "status": "confirmed",
-        "notes": "18 Nov: official event site confirms 18–20 Dec 2026 at Jeddah Superdome, B2B jewellery and hosted buyers. https://jewelofsaudi.com/index 9 Dec: source now serves unrelated Chinese-language content; hide pending independent organiser confirmation. Cancellation not established."
+        "notes": "Society and conference websites confirm dates and venue; closing times differ, omitted. Estimated service window 24–27 Dec."
+      }
+    },
+    {
+      "active": true,
+      "image": "assets/images/event-corporate.webp",
+      "imageRights": {
+        "source": "Existing repository asset designated Aventura-owned; original commercial license and photographer attribution not independently audited",
+        "commercialUse": true,
+        "attributionRequired": false,
+        "independentRightsAudit": "pending"
+      },
+      "imageAlt": {
+        "ar": "ضيافة أفنتورا للوفود في جدة",
+        "en": "Aventura delegation hospitality in Jeddah",
+        "es": "Hospitalidad de Aventura para delegaciones en Yeda"
+      },
+      "aventuraPlan": {
+        "ar": "استقبال المطار • نقل خاص • ضيافة الوفود • جولات خاصة خلال الإقامة",
+        "en": "Airport reception • Private transfers • Delegation hospitality • Private tours during the stay",
+        "es": "Recepción en aeropuerto • Traslados privados • Hospitalidad • Visitas privadas durante la estancia"
+      },
+      "id": "coffee-show-jeddah-2027",
+      "priority": 8,
+      "startDate": "2027-01-06",
+      "endDate": "2027-01-09",
+      "title": {
+        "ar": "معرض القهوة 2027",
+        "en": "The Coffee Show 2027",
+        "es": "Feria del Café 2027"
+      },
+      "category": {
+        "ar": "قهوة وضيافة وأعمال",
+        "en": "Coffee, hospitality and trade",
+        "es": "Café, hostelería y comercio"
+      },
+      "focusLabel": {
+        "ar": "شركات • موردون • مستثمرون",
+        "en": "Companies • Suppliers • Investors",
+        "es": "Empresas • Proveedores • Inversores"
+      },
+      "summary": {
+        "ar": "معرض يجمع المحامص والموردين ومعدات القهوة والمقاهي.",
+        "en": "Trade show connecting roasters, suppliers, equipment brands and cafés.",
+        "es": "Feria que reúne tostadores, proveedores, marcas de equipos y cafeterías."
+      },
+      "location": {
+        "ar": "جدة سوبر دوم",
+        "en": "Jeddah Superdome",
+        "es": "Jeddah Superdome"
+      },
+      "startTime": "15:00",
+      "endTime": "23:00",
+      "audience": {
+        "ar": "المقاهي والفنادق والموردون والمستثمرون",
+        "en": "Cafés, hotels, suppliers and investors",
+        "es": "Cafeterías, hoteles, proveedores e inversores"
+      },
+      "ticketing": {
+        "status": "organiser_info",
+        "ar": "الدخول مجاني وفق المنظم مع التسجيل المسبق؛ لم يُختبر إصدار التصريح.",
+        "en": "Organiser advertises free advance registration; pass issuance not tested.",
+        "es": "El organizador anuncia registro previo gratuito; emisión del pase no comprobada."
+      },
+      "sourceUrl": "https://thecoffeeshow.sa/",
+      "verification": {
+        "checkedOn": "2026-12-23",
+        "status": "confirmed",
+        "notes": "Official site confirms dates, venue and daily hours. Estimated service window 5–10 Jan."
       }
     }
   ],
   "reviewSummary": {
-    "date": "2026-12-09",
-    "added": [],
-    "updated": [
+    "date": "2026-12-23",
+    "added": [
+      "saudi-sleep-medicine-2026",
+      "coffee-show-jeddah-2027"
+    ],
+    "updated": [],
+    "removedEnded": [
       "agrofood-propack-jeddah-2026",
+      "idws-water-sustainability-jeddah-2026",
       "jewel-of-saudi-jeddah-2026"
     ],
-    "removedEnded": [],
     "removedPostponed": [],
     "publishingScope": "website_only",
-    "note": "Jewel hidden because source is unrelated; Agrofood reconfirmed. IDWS remains inactive. No new imagery."
+    "note": "Removed records past listed dates; Jewel cancellation not established. SIDMC official site lists September 2027, not January. No new imagery; existing asset rights audit pending."
   }
 }
