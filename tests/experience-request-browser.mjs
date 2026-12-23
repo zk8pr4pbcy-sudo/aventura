@@ -188,8 +188,8 @@ try {
       assert.equal(errors.length, 0, errors.join('\n'));
       const after = await overflow();
       console.log('Historic form overflow px', lang, width, after);
-      if (width === 390) assert.equal(after, 0);
-      assert.ok(after <= baseline, lang + ' overflow after switching at ' + width);
+      assert.equal(after, 0);
+      assert.equal(baseline, 0);
     }
     await page.close();
     console.log(`Experience request checks passed: ${lang}`);
