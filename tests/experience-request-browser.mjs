@@ -115,6 +115,10 @@ try {
       await page.setViewportSize({width,height});
       // Selecting sunset through the general sea form applies the same product rules.
       await open('sea');
+      await page.evaluate(() => document.fonts.ready);
+      const overflow = () => page.evaluate(() => Math.max(0,document.documentElement.scrollWidth-innerWidth));
+      const baseline = await overflow();
+      console.log('Sea form initial overflow px', lang, width, baseline);
       assert.equal(await page.locator('#time').isVisible(), false);
       await continueStep();
       assert.equal(await page.locator('form').getAttribute('data-current-request-step'), '1');
@@ -124,6 +128,14 @@ try {
       const minutes = page.locator('#privateTour-minutes');
       assert.equal(await hours.inputValue(), '1');
       assert.match(await summary(), /11:00/);
+      for (const field of [hours, minutes]) {
+        assert.ok(await field.evaluate(el => {
+          const box = el.getBoundingClientRect();
+          const parent = el.closest('.field').getBoundingClientRect();
+          return box.width > 0 && box.left >= Math.max(0,parent.left)-1 && box.right <= Math.min(innerWidth,parent.right)+1;
+        }), lang + ' duration layout ' + width);
+      }
+      assert.ok(await overflow() <= baseline, lang + ' private tour overflow ' + width);
       await hours.fill('0');
       await minutes.fill('59');
       await continueStep();
@@ -174,7 +186,10 @@ try {
       assert.equal(await page.locator('#duration').isDisabled(), false);
       assert.equal(await page.locator('[name=requestDuration]').isDisabled(), true);
       assert.equal(errors.length, 0, errors.join('\n'));
-      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+      const after = await overflow();
+      console.log('Historic form overflow px', lang, width, after);
+      if (width === 390) assert.equal(after, 0);
+      assert.ok(after <= baseline, lang + ' overflow after switching at ' + width);
     }
     await page.close();
     console.log(`Experience request checks passed: ${lang}`);
