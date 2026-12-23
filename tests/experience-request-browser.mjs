@@ -66,6 +66,48 @@ try {
     assert.equal(await page.locator('[name=requestDuration]').isDisabled(), true);
     assert.ok(!(await summary()).includes(({ ar:'الساعة الذهبية', en:'The Golden Hour', es:'La Hora Dorada' })[lang]));
 
+    for (const item of ['sea', 'bayadah-day']) {
+      await open(item);
+      if (item === 'sea') await page.locator('[name=seaJourney][value=seaBayadah]').check();
+      await page.locator('#date').fill('2027-06-21');
+      await page.locator('#time').fill('08:30');
+      const swap = page.locator('#bayadahSwitch');
+      const guests = page.locator('#guests');
+      await guests.fill('8');
+      assert.equal(await swap.isVisible(), false);
+      assert.match(await page.locator('[data-experience-timing]').innerText(), /16:30/);
+      await guests.fill('9');
+      assert.equal(await swap.isVisible(), true);
+      await continueStep();
+      assert.equal(await page.locator('form').getAttribute('data-current-request-step'), '1');
+      await swap.click();
+      assert.equal(await page.locator('[name=requestExperienceId]').inputValue(), 'bayadah-grand');
+      assert.equal(await page.locator('#time').inputValue(), '08:30');
+      assert.equal(await page.locator('#date').inputValue(), '2027-06-21');
+      assert.equal(await guests.getAttribute('max'), '23');
+      await guests.fill('24');
+      await continueStep();
+      assert.equal(await page.locator('form').getAttribute('data-current-request-step'), '1');
+      await guests.fill('23');
+      await page.locator('#time').fill('17:15');
+      assert.match(await summary(), /01:15.*(اليوم التالي|next day|al día siguiente)/);
+      await page.locator('#time').fill('');
+      assert.equal(await page.locator('[name=requestReturn]').isDisabled(), true);
+      await page.locator('#time').fill('09:15');
+      await guests.fill('8');
+      await swap.click();
+      assert.equal(await page.locator('[name=requestExperienceId]').inputValue(), 'bayadah-day');
+      await guests.fill('23');
+      await swap.click();
+      await continueStep();
+      assert.equal(await page.locator('form').getAttribute('data-current-request-step'), '2');
+      assert.match(await summary(), /17:15/);
+      assert.ok((await summary()).includes(await page.locator('[name=requestExperience]').inputValue()));
+      await page.locator('[data-request-step="2"] [data-request-back]').click();
+      await page.locator('#type').selectOption('historic-jeddah');
+      assert.equal(await page.locator('[name=requestReturn]').isDisabled(), true);
+      assert.equal(await swap.count(), 0);
+    }
     // Selecting sunset through the general sea form applies the same product rules.
     await open('sea');
     assert.equal(await page.locator('#time').isVisible(), false);

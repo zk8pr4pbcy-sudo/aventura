@@ -192,7 +192,7 @@
     if (document.getElementById("aventura-dynamic-request-styles")) return;
     var style = document.createElement("style");
     style.id = "aventura-dynamic-request-styles";
-    style.textContent = "#seaJourneyPicker{grid-column:1/-1;min-width:0}.golden-schedule:not([hidden]){grid-column:1/-1;white-space:pre-line;background:#fcf8ef;color:#172940;border:1px solid #dbc89e;border-radius:16px;padding:1rem;line-height:1.9;font-variant-numeric:tabular-nums}.golden-schedule::first-line{font-weight:700;color:#795a26;font-size:1.08rem}.dynamic-request-panel{grid-column:1/-1;margin-top:.35rem;padding:1.25rem;border:1px solid rgba(22,38,54,.14);border-radius:18px;background:rgba(255,255,255,.72);animation:aventuraPanelIn .28s ease both}.dynamic-request-panel .dynamic-note{margin:0;padding:.8rem 1rem;border-radius:12px;background:rgba(201,168,106,.13)}.dynamic-request-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}.dynamic-request-grid .full{grid-column:1/-1}.dynamic-choice{min-width:0;margin:0;padding:0;border:0}.dynamic-choice legend,.dynamic-addons legend{margin:0 0 .7rem;font-weight:700}.dynamic-choice-grid,.dynamic-addons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem}.dynamic-choice-grid label,.dynamic-addons label{display:flex;align-items:flex-start;gap:.65rem;padding:.8rem;border:1px solid rgba(22,38,54,.12);border-radius:12px;background:#fff;cursor:pointer}.dynamic-choice-grid input,.dynamic-addons input{margin-top:.18rem}.dynamic-addons{min-width:0;margin:0;padding:0;border:0}@keyframes aventuraPanelIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}@media(max-width:720px){.dynamic-request-grid,.dynamic-choice-grid,.dynamic-addons{grid-template-columns:1fr}}";
+    style.textContent = "#bayadahSwitch[hidden]{display:none!important}#bayadahSwitch{grid-column:1/-1;white-space:normal;max-width:100%}#seaJourneyPicker{grid-column:1/-1;min-width:0}.golden-schedule:not([hidden]){grid-column:1/-1;white-space:pre-line;background:#fcf8ef;color:#172940;border:1px solid #dbc89e;border-radius:16px;padding:1rem;line-height:1.9;font-variant-numeric:tabular-nums}.golden-schedule::first-line{font-weight:700;color:#795a26;font-size:1.08rem}.dynamic-request-panel{grid-column:1/-1;margin-top:.35rem;padding:1.25rem;border:1px solid rgba(22,38,54,.14);border-radius:18px;background:rgba(255,255,255,.72);animation:aventuraPanelIn .28s ease both}.dynamic-request-panel .dynamic-note{margin:0;padding:.8rem 1rem;border-radius:12px;background:rgba(201,168,106,.13)}.dynamic-request-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}.dynamic-request-grid .full{grid-column:1/-1}.dynamic-choice{min-width:0;margin:0;padding:0;border:0}.dynamic-choice legend,.dynamic-addons legend{margin:0 0 .7rem;font-weight:700}.dynamic-choice-grid,.dynamic-addons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem}.dynamic-choice-grid label,.dynamic-addons label{display:flex;align-items:flex-start;gap:.65rem;padding:.8rem;border:1px solid rgba(22,38,54,.12);border-radius:12px;background:#fff;cursor:pointer}.dynamic-choice-grid input,.dynamic-addons input{margin-top:.18rem}.dynamic-addons{min-width:0;margin:0;padding:0;border:0}@keyframes aventuraPanelIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}@media(max-width:720px){.dynamic-request-grid,.dynamic-choice-grid,.dynamic-addons{grid-template-columns:1fr}}";
     document.head.appendChild(style);
   }
 
@@ -397,7 +397,68 @@
 
   var selectedSeaJourney = "";
 
+  var bayadahVessel = "";
+  var BAYADAH_COPY = {
+    ar: {
+      back:"العودة المتوقعة", tomorrow:"في اليوم التالي", zone:"بتوقيت جدة",
+      prompt:"اختر وقت الانطلاق المفضّل لمعرفة موعد العودة المتوقع.",
+      pending:"موعد الانطلاق يخضع لتوفر القارب وتأكيد أفنتورا.",
+      capacity:"الحد الأقصى للضيوف", suggest:"القارب يتّسع لـ 8 ضيوف. لمجموعتكم نقترح يخت بياضة الكبير حتى 23 ضيفًا.",
+      limit:"الحد الأقصى لليخت 23 ضيفًا. للمجموعات الأكبر، يرجى التواصل معنا لترتيب أكثر من قارب.",
+      upgrade:"اختيار يخت بياضة الكبير", standard:"العودة لقارب بياضة حتى 8 ضيوف"
+    },
+    en: {
+      back:"Estimated return", tomorrow:"next day", zone:"Jeddah time",
+      prompt:"Choose a preferred departure to see your estimated return.",
+      pending:"Departure is subject to vessel availability and confirmation by Aventura.",
+      capacity:"Maximum guests", suggest:"The boat seats 8. We recommend the Grand Bayadah Yacht for your group of up to 23.",
+      limit:"The yacht seats up to 23. Contact us to arrange multiple boats for a larger group.",
+      upgrade:"Choose the Grand Bayadah Yacht", standard:"Switch to the boat for up to 8 guests"
+    },
+    es: {
+      back:"Regreso previsto", tomorrow:"al día siguiente", zone:"hora de Yeda",
+      prompt:"Elige la hora de salida preferida para ver la hora de regreso prevista.",
+      pending:"La salida está sujeta a disponibilidad y confirmación de Aventura.",
+      capacity:"Máximo de personas", suggest:"La embarcación admite 8 personas. Recomendamos el Gran Yate Bayadah para grupos de hasta 23.",
+      limit:"El yate admite hasta 23 personas. Contáctanos para organizar varias embarcaciones para grupos más grandes.",
+      upgrade:"Elegir el Gran Yate Bayadah", standard:"Cambiar a la embarcación de hasta 8 personas"
+    }
+  };
+
+  function bayadahReturn(time, hours, labels) {
+    if (!time) return "";
+    var parts = time.split(":");
+    var hour = Number(parts[0]) + hours;
+    return String(hour % 24).padStart(2, "0") + ":" + parts[1] +
+      (hour >= 24 ? " (" + labels.tomorrow + ")" : "") + " · " + labels.zone;
+  }
+
+  function showVesselChoice(info, count, grand, labels, notes) {
+    var button = document.getElementById("bayadahSwitch");
+    if (!button) {
+      button = document.createElement("button");
+      button.id = "bayadahSwitch";
+      button.type = "button";
+      button.className = "btn btn-outline-dark full";
+      info.after(button);
+      button.addEventListener("click", function () {
+        bayadahVessel = button.dataset.vessel;
+        applyExperienceRules("sea", bayadahVessel);
+        notifyRequestDetailsUpdated();
+        info.focus();
+      });
+    }
+    info.tabIndex = -1;
+    var upgrade = !grand && count > 8 && count <= 23;
+    if (count > 23) notes.push(labels.limit);
+    else if (upgrade) notes.push(labels.suggest);
+    button.hidden = !upgrade && !(grand && count >= 1 && count <= 8);
+    button.dataset.vessel = grand ? "bayadah-day" : "bayadah-grand";
+    button.textContent = grand ? labels.standard : labels.upgrade;
+  }
+
   function activeExperienceId(type) {
+    if (type === "sea" && bayadahVessel) return bayadahVessel;
     var query = new URLSearchParams(window.location.search);
     var item = query.get("request") || query.get("service") || "";
     if (EXPERIENCE_RULES[item] && EXPERIENCE_RULES[item].type === type) return item;
@@ -425,6 +486,10 @@
     setSummary("requestExperience", copy.experience, title);
     setSummary("requestDuration", copy.duration, rules.hours ? (rules.hours === 1 ? copy.hour : copy.eightHours) : "");
     var golden = rules.departure ? goldenTiming(form) : null;
+    var bayadah = experienceId === "bayadah-day" || experienceId === "bayadah-grand";
+    var labels = BAYADAH_COPY[currentLanguage()];
+    var arrival = bayadah ? bayadahReturn(form.elements.namedItem("time").value, rules.hours, labels) : "";
+    setSummary("requestReturn", labels.back, arrival);
     var waiting = type === "sea" && !experienceId && !selectedSeaJourney;
     setSummary("requestDeparture", copy.departure, golden ? (golden.times ? golden.times + " (UTC+03:00)" : "") : (type === "desert" ? copy.desert : ""));
     setSummary("requestTransport", copy.transport, rules.transport ? copy[rules.transport] : "");
@@ -450,7 +515,16 @@
       var notes = [];
       if (rules.hours) notes.push(copy.duration + ": " + (rules.hours === 1 ? copy.hour : copy.eightHours));
       info.setAttribute("role", "status");
-      info.classList.toggle("golden-schedule", Boolean(golden));
+      info.classList.toggle("golden-schedule", Boolean(golden || bayadah));
+      if (bayadah) {
+        notes.unshift(title);
+        notes.push(labels.capacity + ": " + rules.guests, arrival ? labels.back + ": " + arrival : labels.prompt, labels.pending);
+        showVesselChoice(info, guests.valueAsNumber, experienceId === "bayadah-grand", labels, notes);
+      } else {
+        var button = document.getElementById("bayadahSwitch");
+        if (button) button.remove();
+        info.removeAttribute("tabindex");
+      }
       if (golden) {
         notes.unshift(golden.title);
         notes.push(golden.times ? copy.departure + " " + golden.times : golden.prompt, golden.zone);
@@ -566,6 +640,7 @@
         radio.checked = radio.value === selectedSeaJourney;
       });
       picker.addEventListener("change", function (event) {
+        bayadahVessel = "";
         selectedSeaJourney = event.target.value;
         renderDynamicRequestFields();
       });
@@ -672,7 +747,16 @@
     }
     updateRequestTypeOptions(currentLanguage());
     var select=document.getElementById("type");
-    if(select)select.addEventListener("change",function(){selectedSeaJourney="";renderDynamicRequestFields();if(window.AVENTURA_TRACK)window.AVENTURA_TRACK("request_type_select",{requestType:select.value});});
+    if (select && select.form) {
+      function refreshBayadah(event) {
+        if (select.value !== "sea" || !["time", "guests"].includes(event.target.name)) return;
+        var id = activeExperienceId("sea");
+        if (id === "bayadah-day" || id === "bayadah-grand") applyExperienceRules("sea", id);
+      }
+      select.form.addEventListener("input", refreshBayadah);
+      select.form.addEventListener("change", refreshBayadah);
+    }
+    if(select)select.addEventListener("change",function(){bayadahVessel="";selectedSeaJourney="";renderDynamicRequestFields();if(window.AVENTURA_TRACK)window.AVENTURA_TRACK("request_type_select",{requestType:select.value});});
     document.addEventListener("aventura:language",function(event){updateRequestTypeOptions((event.detail&&event.detail.language)||currentLanguage());});
     document.addEventListener("aventura:contact-wizard-ready",function(){updateRequestTypeOptions(currentLanguage());});
   }
