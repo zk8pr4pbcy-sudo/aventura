@@ -130,6 +130,13 @@ try {
       assert.equal(await page.locator('form').getAttribute('data-current-request-step'), '1');
       assert.equal(await page.locator('[name=requestReturn]').isDisabled(), true);
       await hours.fill('1');
+      await minutes.fill('60');
+      await continueStep();
+      assert.equal(await page.locator('form').getAttribute('data-current-request-step'), '1');
+      await minutes.fill('0');
+      await continueStep();
+      assert.equal(await page.locator('form').getAttribute('data-current-request-step'), '2');
+      await page.locator('[data-request-step="2"] [data-request-back]').click();
       await minutes.fill('30');
       assert.match(await summary(), /11:30/);
       await page.locator('#time').fill('23:15');

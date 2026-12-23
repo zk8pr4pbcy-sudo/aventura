@@ -455,7 +455,7 @@
         input.type = "number";
         input.id = id;
         input.inputMode = "numeric";
-        input.required = !index;
+        input.required = true;
         input.min = index ? "0" : "1";
         if (index) input.max = "59";
         input.value = input.min;
