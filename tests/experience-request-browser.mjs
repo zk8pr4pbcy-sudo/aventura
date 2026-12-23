@@ -66,7 +66,8 @@ try {
     assert.equal(await page.locator('[name=requestDuration]').isDisabled(), true);
     assert.ok(!(await summary()).includes(({ ar:'الساعة الذهبية', en:'The Golden Hour', es:'La Hora Dorada' })[lang]));
 
-    for (const item of ['sea', 'bayadah-day']) {
+    for (const [item, width, height] of [['sea',390,844], ['bayadah-day',390,844], ['sea',820,1180], ['bayadah-day',1440,900]]) {
+      await page.setViewportSize({width, height});
       await open(item);
       if (item === 'sea') await page.locator('[name=seaJourney][value=seaBayadah]').check();
       await page.locator('#date').fill('2027-06-21');
@@ -78,6 +79,7 @@ try {
       assert.match(await page.locator('[data-experience-timing]').innerText(), /16:30/);
       await guests.fill('9');
       assert.equal(await swap.isVisible(), true);
+      assert.ok(await swap.evaluate(el => el.scrollWidth <= el.clientWidth + 1 && el.getBoundingClientRect().left >= -1 && el.getBoundingClientRect().right <= innerWidth + 1), lang + ' switch overflow at ' + width);
       await continueStep();
       assert.equal(await page.locator('form').getAttribute('data-current-request-step'), '1');
       await swap.click();
@@ -108,6 +110,7 @@ try {
       assert.equal(await page.locator('[name=requestReturn]').isDisabled(), true);
       assert.equal(await swap.count(), 0);
     }
+    await page.setViewportSize({width:390, height:844});
     // Selecting sunset through the general sea form applies the same product rules.
     await open('sea');
     assert.equal(await page.locator('#time').isVisible(), false);
