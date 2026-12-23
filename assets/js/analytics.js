@@ -398,9 +398,9 @@
   var selectedSeaJourney = "";
 
   var bayadahVessel = "";
-  var BAYADAH_COPY = {
+  var SEA_COPY = {
     ar: {
-      back:"العودة المتوقعة", tomorrow:"في اليوم التالي", zone:"بتوقيت جدة",
+      hours:"مدة الجولة بالساعات (ساعة على الأقل)", minutes:"دقائق إضافية", back:"العودة المتوقعة", tomorrow:"في اليوم التالي", zone:"بتوقيت جدة",
       prompt:"اختر وقت الانطلاق المفضّل لمعرفة موعد العودة المتوقع.",
       pending:"موعد الانطلاق يخضع لتوفر القارب وتأكيد أفنتورا.",
       capacity:"الحد الأقصى للضيوف", suggest:"القارب يتّسع لـ 8 ضيوف. لمجموعتكم نقترح يخت بياضة الكبير حتى 23 ضيفًا.",
@@ -408,7 +408,7 @@
       upgrade:"اختيار يخت بياضة الكبير", standard:"العودة لقارب بياضة حتى 8 ضيوف"
     },
     en: {
-      back:"Estimated return", tomorrow:"next day", zone:"Jeddah time",
+      hours:"Tour hours (minimum 1)", minutes:"Extra minutes", back:"Estimated return", tomorrow:"next day", zone:"Jeddah time",
       prompt:"Choose a preferred departure to see your estimated return.",
       pending:"Departure is subject to vessel availability and confirmation by Aventura.",
       capacity:"Maximum guests", suggest:"The boat seats 8. We recommend the Grand Bayadah Yacht for your group of up to 23.",
@@ -416,7 +416,7 @@
       upgrade:"Choose the Grand Bayadah Yacht", standard:"Switch to the boat for up to 8 guests"
     },
     es: {
-      back:"Regreso previsto", tomorrow:"al día siguiente", zone:"hora de Yeda",
+      hours:"Horas del paseo (mínimo 1)", minutes:"Minutos adicionales", back:"Regreso previsto", tomorrow:"al día siguiente", zone:"hora de Yeda",
       prompt:"Elige la hora de salida preferida para ver la hora de regreso prevista.",
       pending:"La salida está sujeta a disponibilidad y confirmación de Aventura.",
       capacity:"Máximo de personas", suggest:"La embarcación admite 8 personas. Recomendamos el Gran Yate Bayadah para grupos de hasta 23.",
@@ -425,12 +425,55 @@
     }
   };
 
-  function bayadahReturn(time, hours, labels) {
-    if (!time) return "";
+  function seaReturn(time, minutes, labels) {
+    if (!time || !minutes) return "";
     var parts = time.split(":");
-    var hour = Number(parts[0]) + hours;
-    return String(hour % 24).padStart(2, "0") + ":" + parts[1] +
-      (hour >= 24 ? " (" + labels.tomorrow + ")" : "") + " · " + labels.zone;
+    var total = Number(parts[0]) * 60 + Number(parts[1]) + minutes;
+    var days = Math.floor(total / 1440);
+    var suffix = days === 1 ? labels.tomorrow : days > 1 ?
+      new Intl.RelativeTimeFormat(currentLanguage()).format(days, "day") : "";
+    return String(Math.floor(total / 60) % 24).padStart(2, "0") + ":" +
+      String(total % 60).padStart(2, "0") + (suffix ? " (" + suffix + ")" : "") + " · " + labels.zone;
+  }
+
+  function privateDuration(form, active, labels) {
+    var anchor = form.elements.namedItem("duration").closest(".field");
+    var values = [];
+    ["hours", "minutes"].forEach(function (unit, index) {
+      var id = "privateTour-" + unit;
+      var input = form.querySelector("#" + id);
+      if (!active) {
+        if (input) input.closest(".field").remove();
+        return;
+      }
+      if (!input) {
+        var wrapper = document.createElement("div");
+        wrapper.className = "field";
+        var label = document.createElement("label");
+        label.htmlFor = id;
+        input = document.createElement("input");
+        input.type = "number";
+        input.id = id;
+        input.inputMode = "numeric";
+        input.required = !index;
+        input.min = index ? "0" : "1";
+        if (index) input.max = "59";
+        input.value = input.min;
+        wrapper.append(label, input);
+        anchor.after(wrapper);
+      }
+      anchor = input.closest(".field");
+      anchor.querySelector("label").textContent = labels[unit];
+      values.push(input.validity.valid ? Number(input.value) : NaN);
+    });
+    return active ? values[0] * 60 + values[1] : 0;
+  }
+
+  function formatTourDuration(minutes) {
+    function unit(value, name) {
+      return new Intl.NumberFormat(currentLanguage(), {style:"unit", unit:name, unitDisplay:"long"}).format(value);
+    }
+    return unit(Math.floor(minutes / 60), "hour") + (minutes % 60 ? " " + unit(minutes % 60, "minute") : "");
   }
 
   function showVesselChoice(info, count, grand, labels, notes) {
@@ -484,11 +527,13 @@
     var dictionary = dictionaries[currentLanguage()] || {};
     var title = rules.title ? dictionary[rules.title] : "";
     setSummary("requestExperience", copy.experience, title);
-    setSummary("requestDuration", copy.duration, rules.hours ? (rules.hours === 1 ? copy.hour : copy.eightHours) : "");
+    var privateTour = type === "sea" && selectedSeaJourney === "seaTour" && !experienceId;
+    var labels = SEA_COPY[currentLanguage()];
+    var minutes = privateDuration(form, privateTour, labels);
+    setSummary("requestDuration", copy.duration, minutes ? formatTourDuration(minutes) : rules.hours ? (rules.hours === 1 ? copy.hour : copy.eightHours) : "");
     var golden = rules.departure ? goldenTiming(form) : null;
     var bayadah = experienceId === "bayadah-day" || experienceId === "bayadah-grand";
-    var labels = BAYADAH_COPY[currentLanguage()];
-    var arrival = bayadah ? bayadahReturn(form.elements.namedItem("time").value, rules.hours, labels) : "";
+    var arrival = seaReturn(form.elements.namedItem("time").value, bayadah ? rules.hours * 60 : minutes, labels);
     setSummary("requestReturn", labels.back, arrival);
     var waiting = type === "sea" && !experienceId && !selectedSeaJourney;
     setSummary("requestDeparture", copy.departure, golden ? (golden.times ? golden.times + " (UTC+03:00)" : "") : (type === "desert" ? copy.desert : ""));
@@ -500,7 +545,7 @@
 
     ["time", "duration"].forEach(function (name) {
       var field = form.elements.namedItem(name);
-      var fixed = waiting || (name === "duration" ? Boolean(rules.hours) : Boolean(rules.departure || type === "desert"));
+      var fixed = waiting || (name === "duration" ? Boolean(rules.hours || privateTour) : Boolean(rules.departure || type === "desert"));
       field.closest(".field").hidden = fixed;
       field.disabled = fixed;
       if (fixed) field.value = "";
@@ -515,7 +560,7 @@
       var notes = [];
       if (rules.hours) notes.push(copy.duration + ": " + (rules.hours === 1 ? copy.hour : copy.eightHours));
       info.setAttribute("role", "status");
-      info.classList.toggle("golden-schedule", Boolean(golden || bayadah));
+      info.classList.toggle("golden-schedule", Boolean(golden || bayadah || privateTour));
       if (bayadah) {
         notes.unshift(title);
         notes.push(labels.capacity + ": " + rules.guests, arrival ? labels.back + ": " + arrival : labels.prompt, labels.pending);
@@ -524,6 +569,9 @@
         var button = document.getElementById("bayadahSwitch");
         if (button) button.remove();
         info.removeAttribute("tabindex");
+      }
+      if (privateTour && minutes) {
+        notes.push(arrival ? labels.back + ": " + arrival : labels.prompt, labels.pending);
       }
       if (golden) {
         notes.unshift(golden.title);
@@ -748,13 +796,13 @@
     updateRequestTypeOptions(currentLanguage());
     var select=document.getElementById("type");
     if (select && select.form) {
-      function refreshBayadah(event) {
-        if (select.value !== "sea" || !["time", "guests"].includes(event.target.name)) return;
+      function refreshSeaSchedule(event) {
+        if (select.value !== "sea" || (!["time", "guests"].includes(event.target.name) && !event.target.id.startsWith("privateTour-"))) return;
         var id = activeExperienceId("sea");
-        if (id === "bayadah-day" || id === "bayadah-grand") applyExperienceRules("sea", id);
+        if (selectedSeaJourney === "seaTour" || id === "bayadah-day" || id === "bayadah-grand") applyExperienceRules("sea", id);
       }
-      select.form.addEventListener("input", refreshBayadah);
-      select.form.addEventListener("change", refreshBayadah);
+      select.form.addEventListener("input", refreshSeaSchedule);
+      select.form.addEventListener("change", refreshSeaSchedule);
     }
     if(select)select.addEventListener("change",function(){bayadahVessel="";selectedSeaJourney="";renderDynamicRequestFields();if(window.AVENTURA_TRACK)window.AVENTURA_TRACK("request_type_select",{requestType:select.value});});
     document.addEventListener("aventura:language",function(event){updateRequestTypeOptions((event.detail&&event.detail.language)||currentLanguage());});
