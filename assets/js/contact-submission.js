@@ -18,7 +18,7 @@
 
   // Preserve repeated field names without losing values.
   function serializeFormPayload(payload) {
-    var fields = {};
+    var fields = Object.create(null);
     payload.forEach(function (value, name) {
       if (typeof value !== "string" || !name) return;
       if (Object.prototype.hasOwnProperty.call(fields, name)) {
@@ -45,6 +45,15 @@
     var body;
     try { body = serializeFormPayload(payload); }
     catch (error) { return Promise.reject(error); }
+    if (window.aventuraVerify) {
+      return window.aventuraVerify().then(function (token) {
+        return transmit(payload, JSON.stringify(Object.assign(JSON.parse(body), {verification:token})));
+      }, function () { throw deliveryError("EMAIL_REJECTED"); });
+    }
+    return transmit(payload, body);
+  }
+
+  function transmit(payload, body) {
     var controller = window.AbortController ? new window.AbortController() : null;
     var timer;
     return new Promise(function (resolve, reject) {
@@ -53,7 +62,7 @@
         if (controller) controller.abort();
       }, EMAIL_TIMEOUT_MS);
       window.fetch(INTAKE_ENDPOINT, {
-        redirect: "error", credentials: "omit",
+        referrerPolicy: "no-referrer", cache: "no-store", redirect: "error", credentials: "omit",
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: body,

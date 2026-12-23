@@ -1,3 +1,4 @@
+import { hardenHtml, safeAsset } from './security.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -55,7 +56,7 @@ function copyPublicFiles() {
     if (excludedTopLevel.has(entry.name)) continue;
     const sourcePath = path.join(root, entry.name);
     const destinationPath = path.join(output, entry.name);
-    fs.cpSync(sourcePath, destinationPath, { recursive: true });
+    fs.cpSync(sourcePath, destinationPath, { recursive: true, filter: safeAsset });
   }
 }
 
@@ -265,12 +266,12 @@ function verifyPublicArtifact() {
 copyPublicFiles();
 hardenSharedApp();
 
-for (const file of walkFiles(output).filter(p=>p.endsWith('.html'))) {
-  fs.writeFileSync(file,fs.readFileSync(file,'utf8').replaceAll(' https://formsubmit.co',''));
-}
 hardenContactPage();
 hardenStructuredData();
 hardenPrivacyCopy();
+for (const file of walkFiles(output).filter(p=>p.endsWith('.html'))) {
+  fs.writeFileSync(file, hardenHtml(fs.readFileSync(file,'utf8').replaceAll(' https://formsubmit.co','')));
+}
 verifyPublicArtifact();
 
 console.log('Public artifact built in _site with internal project files excluded.');

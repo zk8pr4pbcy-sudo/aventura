@@ -25,10 +25,11 @@
     }
     fields.request_reference = last.ref;
     fields.privacy_consent_at = fields.privacy_consent_at || new Date().toISOString();
+    if (window.aventuraVerify) fields.verification = await window.aventuraVerify();
     var controller = new AbortController();
     var timer = setTimeout(function(){controller.abort();},25000);
     try {
-      var res = await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(fields),signal:controller.signal});
+      var res = await fetch(endpoint,{credentials:"omit",redirect:"error",cache:"no-store",referrerPolicy:"no-referrer",method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(fields),signal:controller.signal});
       if (res.status !== 202) throw Error("Request not accepted");
       var receipt = await res.json();
       if (receipt.success !== true || receipt.reference !== last.ref || receipt.state !== "accepted") throw Error("Receipt mismatch");

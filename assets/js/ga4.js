@@ -639,7 +639,18 @@
       window.dataLayer.push(arguments);
     };
     window.gtag("js", new Date());
+    // Keep campaign attribution without sharing booking references or arbitrary query data.
+    var page = new URL(location.pathname, location.origin);
+    var query = new URLSearchParams(location.search);
+    ["lang","utm_source","utm_medium","utm_campaign","utm_content","utm_term"].forEach(function (key) {
+      var value = query.get(key);
+      if (value && /^[a-zA-Z0-9_ .-]{1,80}$/.test(value) && !/AVE-|[0-9]{7}/i.test(value)) page.searchParams.set(key,value);
+    });
+    var referrer = "";
+    try { referrer = new URL(document.referrer).origin; } catch (_) {}
     window.gtag("config", MEASUREMENT_ID, {
+      page_location: page.href,
+      page_referrer: referrer,
       send_page_view: true,
       allow_google_signals: false,
       allow_ad_personalization_signals: false
