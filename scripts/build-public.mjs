@@ -270,7 +270,7 @@ hardenContactPage();
 hardenStructuredData();
 hardenPrivacyCopy();
 for (const file of walkFiles(output).filter(p=>p.endsWith('.html'))) {
-  fs.writeFileSync(file, hardenHtml(fs.readFileSync(file,'utf8').replaceAll(' https://formsubmit.co','')));
+  fs.writeFileSync(file, hardenHtml(fs.readFileSync(file,'utf8').replaceAll(' https://formsubmit.co',''), path.relative(output,file).split(path.sep).join('/')));
 }
 verifyPublicArtifact();
 

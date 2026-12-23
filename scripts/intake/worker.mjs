@@ -67,8 +67,12 @@ async function accept(req,env,ctx) {
   }
   let input;
   try { input=JSON.parse(new TextDecoder().decode(bytes.subarray(0,size))); } catch {return reply(400);}
-  if (!input || input._honey || input.privacy_consent!=='yes' || input.submissionChannel!=='email') return reply(400);
+  if (!input || typeof input !== 'object' || Array.isArray(input) || input._honey || input.privacy_consent!=='yes' || input.submissionChannel!=='email') return reply(400);
   if (typeof input.name !== 'string' || input.name.length > 160 || /[\x00-\x1f\x7f]/.test(input.name)) return reply(400);
+  // Keep contact fields single-line without restricting multilingual notes.
+  for (const field of ['phone','email']) {
+    if (input[field] != null && (typeof input[field] !== 'string' || /[\x00-\x1f\x7f]/.test(input[field]))) return reply(400);
+  }
   const token=input.verification;
   delete input.verification;
   const data=Object.fromEntries(Object.entries(input).filter(([key,val])=>
@@ -111,6 +115,8 @@ export default {
       try { res=await accept(req,env,ctx); } catch { res=reply(503); }
     }
     if(cors) res.headers.set('Access-Control-Allow-Origin',env.ORIGIN);
+    res.headers.set('X-Frame-Options','DENY');
+    res.headers.set('X-Robots-Tag','noindex, nofollow');
     res.headers.set('Vary','Origin');
     res.headers.set('X-Content-Type-Options','nosniff');
     res.headers.set('Content-Security-Policy',"default-src 'none'; frame-ancestors 'none'");

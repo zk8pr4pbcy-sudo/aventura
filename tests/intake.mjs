@@ -104,3 +104,23 @@ for(const form_kind of ['picks','event','fragrance','partner','contact']){
   } finally { globalThis.fetch=original; }
   console.log('Turnstile verification checks passed');
 }
+
+{
+  const f=fixture();
+  const denied=await f.post(data,'https://other.invalid');
+  assert.equal(denied.status,403);
+  assert.equal(denied.headers.get('Access-Control-Allow-Origin'),null);
+  for (const invalid of [{phone:'123\n456'},{email:['guest@example.com']}]) {
+    assert.equal((await f.post({...data,...invalid})).status,400);
+  }
+  f.env.LIMIT.limit=async()=>({success:false});
+  const limited=await f.post(data);
+  assert.equal(limited.status,429);
+  assert.equal(limited.headers.get('Cache-Control'),'no-store');
+  assert.equal(limited.headers.get('X-Frame-Options'),'DENY');
+  assert.equal(limited.headers.get('Access-Control-Allow-Origin'),f.env.ORIGIN);
+  await f.flush();
+  assert.equal(f.messages.length,0);
+  assert.equal(f.db.prepare('SELECT COUNT(*) n FROM requests').get().n,0);
+  console.log('Origin, contact fields, rate limits and no-write checks passed');
+}
