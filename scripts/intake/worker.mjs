@@ -45,14 +45,20 @@ async function deliver(env,ref) {
   await finish(env,ref,row.attempts,'accepted_cloudflare');
 }
 
+function allowedDestination(url,env) {
+  return url.origin===env.ORIGIN ||
+    url.origin==='https://aventura-intake-pilot.zk8pr4pbcy.workers.dev' ||
+    url.origin==='https://api.aventuraksa.com';
+}
+
 async function accept(req,env,ctx) {
   const u = new URL(req.url);
-  if (u.pathname===path && req.method==='GET' && (u.origin===env.ORIGIN || u.origin==='https://aventura-intake-pilot.zk8pr4pbcy.workers.dev') && env.DB && env.EMAIL && env.LIMIT && env.FROM && env.INBOX) {
+  if (u.pathname===path && req.method==='GET' && allowedDestination(u,env) && env.DB && env.EMAIL && env.LIMIT && env.FROM && env.INBOX) {
     await env.DB.prepare("SELECT ref,state,attempts,expires,due,payload,fingerprint FROM requests LIMIT 0").bind().all();
     return reply(200,{service:'aventura-intake',version:'cf2'});
   }
   if (u.pathname !== path || req.method !== 'POST') return reply(404);
-  if (!env.ORIGIN || req.headers.get('Origin') !== env.ORIGIN || (u.origin !== env.ORIGIN && u.origin !== 'https://aventura-intake-pilot.zk8pr4pbcy.workers.dev')) return reply(403);
+  if (!env.ORIGIN || req.headers.get('Origin') !== env.ORIGIN || !allowedDestination(u,env)) return reply(403);
   if (!env.DB || !env.EMAIL || !env.INBOX || !env.FROM || !env.LIMIT) return reply(503);
   if (!(await env.LIMIT.limit({key:req.headers.get('CF-Connecting-IP') || 'unknown'})).success) return reply(429);
   if (req.headers.get('Content-Type')?.split(';')[0] !== 'application/json') return reply(415);
@@ -89,7 +95,7 @@ async function accept(req,env,ctx) {
 
 export default {
   async fetch(req,env,ctx) {
-    const cors = req.headers.get('Origin')===env.ORIGIN && new URL(req.url).pathname===path;
+    const cors = allowedDestination(new URL(req.url),env) && req.headers.get('Origin')===env.ORIGIN && new URL(req.url).pathname===path;
     let res;
     if (req.method==='OPTIONS' && cors) {
       res=new Response(null,{status:204,headers:{'Access-Control-Allow-Methods':'POST, GET','Access-Control-Allow-Headers':'Content-Type','Access-Control-Max-Age':'600'}});
