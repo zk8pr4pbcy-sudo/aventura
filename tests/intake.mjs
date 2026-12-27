@@ -76,3 +76,24 @@ for(const form_kind of ['picks','event','fragrance','partner','contact']){
   assert.equal((await f.post({...input,email:'bad\r\nBcc:x@example.com'})).status,400);
   console.log(form_kind,'passed');
 }
+
+{
+  const {default: intake} = await import('../scripts/intake/worker.mjs');
+  const f=fixture(), tasks=[];
+  f.env.ORIGIN='https://aventuraksa.com';
+  const call=(host,method,origin=f.env.ORIGIN)=>intake.fetch(new Request(host+'/api/requests',{
+    method,headers:{Origin:origin,'Content-Type':'application/json'},
+    body:method==='POST'?JSON.stringify(data):undefined
+  }),f.env,{waitUntil:p=>tasks.push(p)});
+  const api='https://api.aventuraksa.com';
+  for(const host of [api,'https://aventura-intake-pilot.zk8pr4pbcy.workers.dev',f.env.ORIGIN]){
+    assert.equal((await call(host,'GET')).status,200);
+    assert.equal((await call(host,'OPTIONS')).status,204);
+    assert.equal((await call(host,'POST')).status,202);
+  }
+  assert.equal((await call(api,'POST','https://other.invalid')).status,403);
+  assert.equal((await call('https://other.invalid','POST')).status,403);
+  await Promise.all(tasks);
+  assert.equal(f.messages.length,1);
+  console.log('Intake domains and deduplication passed');
+}
