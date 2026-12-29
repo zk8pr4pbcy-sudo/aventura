@@ -1,7 +1,7 @@
 import { chromium } from 'playwright';
 
 const baseUrl = process.env.AVENTURA_TEST_BASE_URL || 'http://127.0.0.1:4173';
-const intakeUrl = 'https://aventura-intake-pilot.zk8pr4pbcy.workers.dev/api/requests';
+const intakeUrl = 'https://api.aventuraksa.com/api/requests';
 let failures = 0;
 
 function check(condition, message) {
@@ -127,7 +127,7 @@ try {
     check(errors.length === 0, `submission ${lang}: no uncaught JavaScript errors`);
     check(Boolean(intercepted), `submission ${lang}: Cloudflare request is issued`);
     if (intercepted) {
-      check(intercepted.url === intakeUrl, `submission ${lang}: endpoint is unchanged`);
+      check(intercepted.url === intakeUrl, `submission ${lang}: uses the Aventura API`);
       check(intercepted.method === 'POST', `submission ${lang}: request method is POST`);
       let sent = {};
       try { sent = JSON.parse(intercepted.body); } catch (error) {}
