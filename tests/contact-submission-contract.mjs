@@ -18,12 +18,12 @@ function check(condition, message) {
   }
 }
 
-const transportRef = 'assets/js/contact-submission.js?v=cloudflare-20261221';
+const transportRef = 'assets/js/contact-submission.js?v=api-20261225';
 check((contact.split(transportRef).length - 1) === 1, 'contact page loads the submission transport exactly once');
 check(contact.indexOf(transportRef) < contact.indexOf('assets/js/app.js'), 'submission transport loads before app.js');
 
 check(transport.includes('function decodeContactValue(values)'), 'transport decodes protected contact identifiers at runtime');
-check(transport.includes('var INTAKE_ENDPOINT = "https://aventura-intake-pilot.zk8pr4pbcy.workers.dev/api/requests"'), 'transport owns the Cloudflare endpoint');
+check(transport.includes('var INTAKE_ENDPOINT = "https://api.aventuraksa.com/api/requests"'), 'transport owns the Cloudflare endpoint');
 check(transport.includes('var WHATSAPP_NUMBER = decodeContactValue(['), 'transport owns the protected WhatsApp delivery number');
 check(!transport.includes(contactEmail), 'transport source does not expose the naked contact email');
 check(!transport.includes(whatsappNumber), 'transport source does not expose the naked WhatsApp number');
@@ -46,7 +46,7 @@ check(app.includes('var submissionTransport = window.AVENTURA_CONTACT_SUBMISSION
 check(app.includes('submissionTransport.sendEmail(submissionData)'), 'app.js sends email through the Cloudflare transport without navigating away');
 check(!transport.includes('formsubmit.co') && !transport.includes('submitNative'), 'no third-party replay');
 check(transport.includes('body.reference !== payload.get("request_reference")') && transport.includes('response.status !== 202'), 'verify receipt');
-check(contact.includes("connect-src 'self' https://aventura-intake-pilot.zk8pr4pbcy.workers.dev"), 'CSP allows Cloudflare intake');
+check(contact.includes("connect-src 'self' https://api.aventuraksa.com"), 'CSP allows Cloudflare intake');
 check(app.includes('showRequestSuccess("email", requestId)'), 'success is only shown after a confirmed accepted Cloudflare response');
 check(app.includes('submissionTransport.buildWhatsAppUrl(enquiry)'), 'WhatsApp recovery checks the original request rather than creating a duplicate');
 check(app.includes('submissionData.set("request_reference", requestId)'), 'app.js still owns request reference preparation');
