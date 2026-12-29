@@ -1,12 +1,13 @@
 (function () {
   "use strict";
-  var endpoint = "https://aventura-intake-pilot.zk8pr4pbcy.workers.dev/api/requests";
+  var endpoint = "https://api.aventuraksa.com/api/requests";
   var pending = new WeakMap();
   window.aventuraIntake = async function (form, data, kind) {
     var fields = Object.create(null);
     data.forEach(function (v,k) {
       if (k === "_honey" || !k.startsWith("_")) fields[k] = String(v).trim();
     });
+    delete fields.page;
     fields.form_kind = kind;
     fields.request_language = (fields.request_language || document.documentElement.lang || "ar").split("-")[0];
     fields.submissionChannel = "email";
