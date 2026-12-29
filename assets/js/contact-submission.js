@@ -5,7 +5,7 @@
     return values.map(function (value) { return String.fromCharCode(value - 7); }).join("");
   }
 
-  var INTAKE_ENDPOINT = "https://aventura-intake-pilot.zk8pr4pbcy.workers.dev/api/requests";
+  var INTAKE_ENDPOINT = "https://api.aventuraksa.com/api/requests";
   var WHATSAPP_NUMBER = decodeContactValue([64, 61, 61, 60, 60, 60, 63, 63, 59, 63, 60, 59]);
   var EMAIL_TIMEOUT_MS = 25000;
 
