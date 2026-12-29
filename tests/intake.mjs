@@ -64,7 +64,7 @@ try {
 for(const form_kind of ['picks','event','fragrance','partner','contact']){
   const f=fixture();
   const input={...data,form_kind,name:'<Guest>',phone:'٠٥٥١٢٣٤٥٦٧',email:form_kind==='contact'?data.email:'',
-    interest_consent:'yes',fragrance:'Test',event_title:'Test',attendance_date:'2027-01-15',guests:'2',
+    interest_consent:'yes',fragrance:'Test',event_title:'Test',attendance_date:'2099-01-15',guests:'2',
     consent:'yes',partnerType:'org',category:'tour',country:'SA',city:'Jeddah',message:'Details',
     request_summary:'طلب\nرقم: '+ref+'\nاسم: <Guest>\nجوال: ٠٥٥١٢٣٤٥٦٧\nتفاصيل: <script>'};
   assert.equal((await f.post(input)).status,202);await f.flush();
@@ -110,7 +110,7 @@ for(const form_kind of ['picks','event','fragrance','partner','contact']){
     assert.equal((await f.post(bad)).status,400);
   }
   for(const form_kind of ['event','picks']){
-    const entry={...data,form_kind,event_title:'Demo',phone:'0551234567',guests:'1',attendance_date:'2028-02-29'};
+    const entry={...data,form_kind,event_title:'Demo',phone:'0551234567',guests:'1',attendance_date:'2096-02-29'};
     for(const patch of [{guests:'0'},{guests:'501'},{guests:'2.5'},{guests:'1e2'},
       {attendance_date:'2027-02-29'},{attendance_date:'2027-13-01'},{attendance_date:'tomorrow'}]){
       assert.equal((await f.post({...entry,...patch})).status,400);
@@ -132,4 +132,29 @@ for(const form_kind of ['picks','event','fragrance','partner','contact']){
     assert.equal(ok.messages.length,1);
   }
   console.log('Input validation and multilingual acceptance passed');
+}
+
+{
+  const realNow=Date.now;
+  try {
+    for (const form_kind of ['event','picks']) {
+      const f=fixture();
+      const entry={...data,form_kind,event_title:'Demo',phone:'0551234567',guests:'2',attendance_date:'2026-12-31'};
+      Date.now=()=>Date.parse('2026-12-31T20:59:59Z');
+      assert.equal((await f.post(entry)).status,202);
+      await f.flush();
+      Date.now=()=>Date.parse('2026-12-31T21:00:00Z');
+      assert.equal((await f.post(entry)).status,202);
+      assert.equal((await f.post({...entry,guests:'3'})).status,409);
+      const fresh={...entry,request_reference:'AVE-20270101-NEXT'};
+      assert.equal((await f.post(fresh)).status,400);
+      await f.flush();
+      assert.equal(f.messages.length,1);
+      assert.equal(f.db.prepare('SELECT count(*) n FROM requests').get().n,1);
+      assert.equal((await f.post({...fresh,attendance_date:'2027-01-01'})).status,202);
+      await f.flush();
+      assert.equal(f.messages.length,2);
+    }
+  } finally { Date.now=realNow; }
+  console.log('Riyadh midnight and receipt retries passed');
 }

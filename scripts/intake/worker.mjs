@@ -100,6 +100,16 @@ async function accept(req,env,ctx) {
   const identity=JSON.stringify(Object.keys(data).sort().filter(k=>k!=='privacy_consent_at' && k!=='interest_consent_at').map(k=>[k,data[k]]));
   const fingerprint=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(identity)))).join('.');
   const t=now();
+  // Riyadh is UTC+03 year-round. A retry can cross local midnight.
+  if (data.form_kind==='event' || data.form_kind==='picks') {
+    const today=new Date((t+3*3600)*1000).toISOString().slice(0,10);
+    if (data.attendance_date<today) {
+      const prior=await env.DB.prepare('SELECT fingerprint FROM requests WHERE ref=? AND expires>?').bind(ref,t).first();
+      if (!prior) return reply(400);
+      if (prior.fingerprint!==fingerprint) return reply(409);
+      return reply(202,{success:true,reference:ref,state:'accepted'});
+    }
+  }
   const result=await execute(env,"INSERT INTO requests(ref,fingerprint,payload,state,due,expires) VALUES(?,?,?,'queued',?,?) ON CONFLICT(ref) DO NOTHING",ref,fingerprint,payload,t,t+86400);
   if (result.meta.changes) {
     ctx.waitUntil(deliver(env,ref));
