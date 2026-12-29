@@ -51,6 +51,21 @@ function allowedDestination(url,env) {
     url.origin==='https://api.aventuraksa.com';
 }
 
+function validFields(data) {
+  const name=data.name;
+  if (!name || name.length>200 || /[\p{Cc}]/u.test(name)) return false;
+  const visible=name.replace(/[\s\p{Cf}]/gu,'');
+  if (!visible || /^(?:https?:\/\/|www\.)/i.test(visible)) return false;
+  if (data.form_kind==='event' || data.form_kind==='picks') {
+    const {guests,attendance_date:date}=data;
+    if (!/^\d+$/.test(guests) || Number(guests)<1 || Number(guests)>500) return false;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
+    const time=Date.parse(date);
+    return Number.isFinite(time) && new Date(time).toISOString().slice(0,10)===date;
+  }
+  return true;
+}
+
 async function accept(req,env,ctx) {
   const u = new URL(req.url);
   if (u.pathname===path && req.method==='GET' && allowedDestination(u,env) && env.DB && env.EMAIL && env.LIMIT && env.FROM && env.INBOX) {
@@ -73,11 +88,13 @@ async function accept(req,env,ctx) {
   }
   let input;
   try { input=JSON.parse(new TextDecoder().decode(bytes.subarray(0,size))); } catch {return reply(400);}
-  if (!input || input._honey || input.privacy_consent!=='yes' || input.submissionChannel!=='email') return reply(400);
+  if (!input || typeof input!=='object' || Array.isArray(input)) return reply(400);
+  if (Object.hasOwn(input,'form_kind') && (typeof input.form_kind!=='string' || !input.form_kind.trim())) return reply(400);
+  if (input._honey || input.privacy_consent!=='yes' || input.submissionChannel!=='email') return reply(400);
   const data=Object.fromEntries(Object.entries(input).filter(([key,val])=>
     /^[a-zA-Z][a-zA-Z0-9_-]{0,63}$/.test(key) && typeof val==='string' && val.trim()));
   const ref=data.request_reference;
-  if (!/^AVE-\d{8}-[A-Z0-9]{4,32}$/.test(ref||'') || !data.name ||
+  if (!/^AVE-\d{8}-[A-Z0-9]{4,32}$/.test(ref||'') || !validFields(data) ||
       !['ar','en','es'].includes(data.request_language) || !valid(data)) return reply(400);
   const payload=JSON.stringify(data);
   const identity=JSON.stringify(Object.keys(data).sort().filter(k=>k!=='privacy_consent_at' && k!=='interest_consent_at').map(k=>[k,data[k]]));

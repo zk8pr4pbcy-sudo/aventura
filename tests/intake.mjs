@@ -68,6 +68,11 @@ for(const form_kind of ['picks','event','fragrance','partner','contact']){
     consent:'yes',partnerType:'org',category:'tour',country:'SA',city:'Jeddah',message:'Details',
     request_summary:'طلب\nرقم: '+ref+'\nاسم: <Guest>\nجوال: ٠٥٥١٢٣٤٥٦٧\nتفاصيل: <script>'};
   assert.equal((await f.post(input)).status,202);await f.flush();
+  const spam=fixture();
+  assert.equal((await spam.post({...input,_honey:'filled'})).status,400);
+  await spam.flush();
+  assert.equal(spam.messages.length,0);
+  assert.equal(spam.db.prepare('SELECT count(*) n FROM requests').get().n,0);
   const [msg]=f.messages;
   assert.equal(msg.html.split('&lt;Guest&gt;').length,2);
   assert.ok(msg.html.includes('https://wa.me/966551234567')&&msg.html.includes('tel:+966551234567'));
@@ -96,4 +101,35 @@ for(const form_kind of ['picks','event','fragrance','partner','contact']){
   await Promise.all(tasks);
   assert.equal(f.messages.length,1);
   console.log('Intake domains and deduplication passed');
+}
+
+{
+  const f=fixture();
+  for(const bad of [null, [], {...data,form_kind:[]}, {...data,form_kind:' '},
+    {...data,form_kind:'unknown'}, ...['\u200b\u200f','https://spam.invalid','www.example.com','A\r\nB','X'.repeat(201)].map(name=>({...data,name}))]){
+    assert.equal((await f.post(bad)).status,400);
+  }
+  for(const form_kind of ['event','picks']){
+    const entry={...data,form_kind,event_title:'Demo',phone:'0551234567',guests:'1',attendance_date:'2028-02-29'};
+    for(const patch of [{guests:'0'},{guests:'501'},{guests:'2.5'},{guests:'1e2'},
+      {attendance_date:'2027-02-29'},{attendance_date:'2027-13-01'},{attendance_date:'tomorrow'}]){
+      assert.equal((await f.post({...entry,...patch})).status,400);
+    }
+    for(const guests of ['1','500']){
+      const ok=fixture();
+      assert.equal((await ok.post({...entry,guests,name:'أحمد العلي'})).status,202);
+      await ok.flush();
+      assert.equal(ok.messages.length,1);
+    }
+  }
+  await f.flush();
+  assert.equal(f.messages.length,0);
+  assert.equal(f.db.prepare('SELECT count(*) n FROM requests').get().n,0);
+  for(const name of ["María O’Neill",'محمد علي','Anne-Marie']){
+    const ok=fixture();
+    assert.equal((await ok.post({...data,name,request_summary:data.request_summary+' https://example.com'})).status,202);
+    await ok.flush();
+    assert.equal(ok.messages.length,1);
+  }
+  console.log('Input validation and multilingual acceptance passed');
 }
