@@ -2,7 +2,7 @@ import { chromium } from 'playwright';
 
 const baseUrl = process.env.AVENTURA_TEST_BASE_URL || 'http://127.0.0.1:4173';
 let failures = 0;
-const formSubmitUrl = 'https://aventura-intake-pilot.zk8pr4pbcy.workers.dev/api/requests';
+const formSubmitUrl = 'https://api.aventuraksa.com/api/requests';
 
 function check(condition, message) {
   if (condition) console.log(`✓ ${message}`);
