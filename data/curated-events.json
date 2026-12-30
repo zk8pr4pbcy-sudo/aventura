@@ -1,7 +1,7 @@
 {
-  "version": "1.8.19",
+  "version": "1.8.20",
   "windowDays": 14,
-  "lastReviewed": "2026-12-23",
+  "lastReviewed": "2026-12-30",
   "reviewedBy": "Salem + Aventura team",
   "publishingScope": "website_only",
   "imagePolicy": {
@@ -151,72 +151,6 @@
         "en": "Airport reception • Private transfers • Delegation hospitality • Private tours during the stay",
         "es": "Recepción en aeropuerto • Traslados privados • Hospitalidad • Visitas privadas durante la estancia"
       },
-      "id": "saudi-sleep-medicine-2026",
-      "priority": 9,
-      "startDate": "2026-12-25",
-      "endDate": "2026-12-26",
-      "title": {
-        "ar": "المؤتمر السعودي الثاني لطب النوم",
-        "en": "2nd Saudi Sleep Medicine Conference",
-        "es": "Segundo Congreso Saudí de Medicina del Sueño"
-      },
-      "category": {
-        "ar": "مؤتمر طبي",
-        "en": "Medical conference",
-        "es": "Congreso médico"
-      },
-      "focusLabel": {
-        "ar": "وفود طبية • شركات • خبراء",
-        "en": "Medical delegations • Companies • Experts",
-        "es": "Delegaciones médicas • Empresas • Expertos"
-      },
-      "summary": {
-        "ar": "مؤتمر علمي يجمع مختصين محليين ودوليين في طب النوم مع معرض مصاحب.",
-        "en": "Scientific meeting of local and international sleep medicine specialists with an industry exhibition.",
-        "es": "Encuentro científico de especialistas nacionales e internacionales en medicina del sueño con exposición sectorial."
-      },
-      "location": {
-        "ar": "سويس أوتيل جدة الحمراء",
-        "en": "Swissotel Jeddah Al Hamra",
-        "es": "Swissotel Jeddah Al Hamra"
-      },
-      "audience": {
-        "ar": "الأطباء والباحثون والشركات الراعية",
-        "en": "Clinicians, researchers and sponsors",
-        "es": "Médicos, investigadores y patrocinadores"
-      },
-      "ticketing": {
-        "status": "organiser_info",
-        "ar": "التسجيل لدى المنظم؛ تحقق من التوافر.",
-        "en": "Register with the organiser; confirm availability.",
-        "es": "Registro con el organizador; confirma disponibilidad."
-      },
-      "sourceUrl": "https://sleep.sa/conference-2026",
-      "verification": {
-        "checkedOn": "2026-12-23",
-        "status": "confirmed",
-        "notes": "Society and conference websites confirm dates and venue; closing times differ, omitted. Estimated service window 24–27 Dec."
-      }
-    },
-    {
-      "active": true,
-      "image": "assets/images/event-corporate.webp",
-      "imageRights": {
-        "source": "Existing repository asset designated Aventura-owned; original commercial license and photographer attribution not independently audited",
-        "commercialUse": true,
-        "attributionRequired": false,
-        "independentRightsAudit": "pending"
-      },
-      "imageAlt": {
-        "ar": "ضيافة أفنتورا للوفود في جدة",
-        "en": "Aventura delegation hospitality in Jeddah",
-        "es": "Hospitalidad de Aventura para delegaciones en Yeda"
-      },
-      "aventuraPlan": {
-        "ar": "استقبال المطار • نقل خاص • ضيافة الوفود • جولات خاصة خلال الإقامة",
-        "en": "Airport reception • Private transfers • Delegation hospitality • Private tours during the stay",
-        "es": "Recepción en aeropuerto • Traslados privados • Hospitalidad • Visitas privadas durante la estancia"
-      },
       "id": "coffee-show-jeddah-2027",
       "priority": 8,
       "startDate": "2027-01-06",
@@ -261,26 +195,91 @@
       },
       "sourceUrl": "https://thecoffeeshow.sa/",
       "verification": {
-        "checkedOn": "2026-12-23",
+        "checkedOn": "2026-12-30",
         "status": "confirmed",
-        "notes": "Official site confirms dates, venue and daily hours. Estimated service window 5–10 Jan."
+        "notes": "Official organiser site reconfirms 6–9 January, venue, 15:00–23:00 and free advance registration. Estimated service window 5–10 January."
+      }
+    },
+    {
+      "active": true,
+      "image": "assets/images/event-corporate.webp",
+      "imageRights": {
+        "source": "Existing repository asset designated Aventura-owned; original commercial license and photographer attribution not independently audited",
+        "commercialUse": true,
+        "attributionRequired": false,
+        "independentRightsAudit": "pending"
+      },
+      "imageAlt": {
+        "ar": "ضيافة أفنتورا للوفود في جدة",
+        "en": "Aventura delegation hospitality in Jeddah",
+        "es": "Hospitalidad de Aventura para delegaciones en Yeda"
+      },
+      "aventuraPlan": {
+        "ar": "استقبال المطار • نقل خاص • ضيافة الوفود • جولات خاصة خلال الإقامة",
+        "en": "Airport reception • Private transfers • Delegation hospitality • Private tours during the stay",
+        "es": "Recepción en aeropuerto • Traslados privados • Hospitalidad • Visitas privadas durante la estancia"
+      },
+      "id": "arab-international-products-jeddah-2026",
+      "priority": 9,
+      "startDate": "2026-12-25",
+      "endDate": "2027-01-08",
+      "title": {
+        "ar": "معرض المنتجات العربية والعالمية",
+        "en": "Arab and International Products Exhibition",
+        "es": "Feria de Productos Árabes e Internacionales"
+      },
+      "category": {
+        "ar": "تجارة ومنتجات استهلاكية",
+        "en": "Trade and consumer products",
+        "es": "Comercio y productos de consumo"
+      },
+      "focusLabel": {
+        "ar": "شركات • مصنعون • وفود",
+        "en": "Companies • Manufacturers • Delegations",
+        "es": "Empresas • Fabricantes • Delegaciones"
+      },
+      "summary": {
+        "ar": "معرض للمنتجات المحلية والدولية يتضمن لقاءات تجارية بين المصنعين والمستوردين والموزعين. يعرض التقويم الفترة الأقصر احترازيًا لاختلاف تاريخ الختام المعلن.",
+        "en": "Local and international products exhibition with business meetings between manufacturers, importers and distributors. The calendar uses the shorter date range as a precaution because published closing dates differ.",
+        "es": "Feria de productos locales e internacionales con reuniones entre fabricantes, importadores y distribuidores. El calendario utiliza el periodo más corto por precaución ante fechas de cierre discrepantes."
+      },
+      "location": {
+        "ar": "مركز جدة للمعارض والفعاليات",
+        "en": "Jeddah Center for Exhibitions and Events",
+        "es": "Centro de Exposiciones y Eventos de Yeda"
+      },
+      "audience": {
+        "ar": "المصنعون والمستوردون والموزعون والمستثمرون",
+        "en": "Manufacturers, importers, distributors and investors",
+        "es": "Fabricantes, importadores, distribuidores e inversores"
+      },
+      "ticketing": {
+        "status": "organiser_info",
+        "ar": "تحقق من شروط الدخول وموعد الختام مع المنظم قبل الزيارة؛ لم تتأكد الرسوم.",
+        "en": "Confirm admission and closing date with the organiser before visiting; fees unverified.",
+        "es": "Confirma acceso y fecha de cierre con el organizador antes de visitar; tarifas sin verificar."
+      },
+      "sourceUrl": "https://www.spa.gov.sa/N2764926",
+      "verification": {
+        "checkedOn": "2026-12-30",
+        "status": "confirmed",
+        "notes": "SPA confirms opening 25 Dec and announced end 10 Jan. Chamber calendar confirms listing; https://details.sa/ar/archives/events/arab-international-products-exhibition-jeddah-2026-2027 reports updated end 8 Jan attributed to Chamber. Conservative display cutoff 8 Jan, not independently confirmed as actual closing date. Estimated service window 24 Dec–9 Jan, subject to confirmation."
       }
     }
   ],
   "reviewSummary": {
-    "date": "2026-12-23",
+    "date": "2026-12-30",
     "added": [
-      "saudi-sleep-medicine-2026",
+      "arab-international-products-jeddah-2026"
+    ],
+    "updated": [
       "coffee-show-jeddah-2027"
     ],
-    "updated": [],
     "removedEnded": [
-      "agrofood-propack-jeddah-2026",
-      "idws-water-sustainability-jeddah-2026",
-      "jewel-of-saudi-jeddah-2026"
+      "saudi-sleep-medicine-2026"
     ],
     "removedPostponed": [],
     "publishingScope": "website_only",
-    "note": "Removed records past listed dates; Jewel cancellation not established. SIDMC official site lists September 2027, not January. No new imagery; existing asset rights audit pending."
+    "note": "Products exhibition confirmed ongoing; conservative display cutoff due to conflicting end dates, disclosed in all languages. No unverified car festival or new imagery."
   }
 }
