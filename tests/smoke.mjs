@@ -75,7 +75,7 @@ check(includesInOrder(contact, 'assets/js/translations.js', 'assets/js/app.js'),
 
 // Contact architecture: permanent behavior must live in owned HTML/CSS/JS modules, not runtime patches.
 check(contact.includes('assets/css/contact.css?v=20260909'), 'contact page uses its dedicated stylesheet');
-check(contact.includes('assets/js/contact-consent.js?v=20260909'), 'contact page uses its dedicated consent module');
+check(/assets\/js\/contact-consent\.js(?:\?[^"']*)?["']\s+defer/.test(contact), 'contact page uses its dedicated consent module');
 check(!fs.existsSync(legacyContactPatchPath), 'legacy contact runtime patch has been removed');
 check(!contact.includes('contact-flow-fix.js'), 'contact page has no legacy runtime patch reference');
 check(contact.includes('name="privacy_consent"'), 'privacy consent is part of static HTML');
