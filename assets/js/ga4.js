@@ -828,7 +828,7 @@
       if (d.kind === "advanced" && d.step < 3) {
         markRequestFormStarted();
         event("request_step_" + (d.step + 1) + "_reached", requestJourneyParams(Date.now()));
-      } else if (d.kind === "blocked" && ["missing_type", "past_timing", "required_field", "invalid_field"].indexOf(d.reason) !== -1) {
+      } else if (d.kind === "blocked" && ["missing_type", "past_timing", "required_field", "invalid_field", "missing_consent", "missing_contact", "missing_email"].indexOf(d.reason) !== -1) {
         event("request_step_" + d.step + "_blocked", Object.assign({}, requestJourneyParams(Date.now()), { reason: d.reason }));
       }
     });
