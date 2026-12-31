@@ -1793,6 +1793,17 @@
         return;
       }
 
+      var emailField = form.querySelector('[name="email"]');
+      if (submissionChannel === "email" && email && emailField && !emailField.validity.valid) {
+        form.dispatchEvent(new CustomEvent("aventura:request-diagnostic", { detail: { kind: "blocked", step: 3, reason: "invalid_email" } }));
+        if (status) {
+          status.textContent = translate("contact.invalidEmail");
+          status.classList.remove("is-success");
+        }
+        emailField.focus();
+        return;
+      }
+
       if (submissionChannel === "email" && !email) {
         form.dispatchEvent(new CustomEvent("aventura:request-diagnostic", { detail: { kind: "blocked", step: 3, reason: "missing_email" } }));
         if (status) {
