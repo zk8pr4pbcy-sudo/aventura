@@ -163,6 +163,32 @@ try {
     await page.close();
   }
 
+  // Exercise the secondary channel without opening WhatsApp or sending an actual request.
+  for (const viewport of [{ width: 768, height: 1024 }, { width: 1440, height: 900 }]) {
+    const page = await browser.newPage({ viewport });
+    await page.route('https://www.googletagmanager.com/**', route => route.abort());
+    await page.route(intakeUrl, route => route.abort());
+    await page.addInitScript(() => {
+      window.__testGA = [];
+      window.gtag = (...args) => window.__testGA.push(args);
+      window.__testOpen = [];
+      window.open = (...args) => { window.__testOpen.push(args); return null; };
+      localStorage.setItem('aventura_cookie_notice_v1', 'seen');
+      localStorage.setItem('aventura_analytics_consent_v1', 'granted');
+    });
+    await page.goto(`${baseUrl}/contact.html?lang=ar`, { waitUntil: 'domcontentloaded' });
+    const quick = page.locator('[data-contact-form] [data-aventura-whatsapp-link]');
+    check(await quick.isVisible() && /^https:\/\/wa\.me\//.test(await quick.getAttribute('href') || ''), `quick inquiry ${viewport.width}: visible and linked to WhatsApp`);
+    const step = await reachFinalStep(page);
+    await step.locator('[name="submissionChannel"][value="whatsapp"]').check();
+    await step.locator('[data-submit-channel-button]').click();
+    await page.waitForTimeout(150);
+    const result = await page.evaluate(() => ({ events: window.__testGA.map(e => e[1]), opens: window.__testOpen.length }));
+    check(result.opens === 1, `WhatsApp ${viewport.width}: handoff opens once`);
+    check(result.events.includes('request_whatsapp_ready') && !result.events.includes('request_completed'), `WhatsApp ${viewport.width}: handoff does not count as accepted email`);
+    await page.close();
+  }
+
   for (const failureLang of ['ar', 'en', 'es']) {
   const failurePage = await browser.newPage({ viewport: { width: 390, height: 844 } });
   const retryBodies = [];
