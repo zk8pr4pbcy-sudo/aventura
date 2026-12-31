@@ -1785,6 +1785,7 @@
       }
 
       if (!name || (!phone && !email)) {
+        form.dispatchEvent(new CustomEvent("aventura:request-diagnostic", { detail: { kind: "blocked", step: 3, reason: "missing_contact" } }));
         if (status) {
           status.textContent = translate("contact.error");
           status.classList.remove("is-success");
@@ -1793,6 +1794,7 @@
       }
 
       if (submissionChannel === "email" && !email) {
+        form.dispatchEvent(new CustomEvent("aventura:request-diagnostic", { detail: { kind: "blocked", step: 3, reason: "missing_email" } }));
         if (status) {
           status.textContent = translate("contact.errorEmail");
           status.classList.remove("is-success");
