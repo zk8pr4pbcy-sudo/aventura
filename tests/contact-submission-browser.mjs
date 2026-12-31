@@ -115,8 +115,20 @@ try {
       });
     });
 
-    await page.goto(`${baseUrl}/contact.html${query}`, { waitUntil: 'domcontentloaded' });
+    await page.route('https://www.googletagmanager.com/**', route => route.abort());
+    await page.addInitScript(() => {
+      window.__testGA = [];
+      window.gtag = (...args) => window.__testGA.push(args);
+      localStorage.setItem('aventura_cookie_notice_v1', 'seen');
+      localStorage.setItem('aventura_analytics_consent_v1', 'granted');
+    });
+    const separator = query ? '&' : '?';
+    await page.goto(`${baseUrl}/contact.html${query}${separator}sent=AVE-20261231-TEST`, { waitUntil: 'domcontentloaded' });
     await page.waitForLoadState('load').catch(() => {});
+    check(await page.locator('[data-request-success]').isHidden(), `submission ${lang}: URL reference alone cannot show success`);
+    check(await page.evaluate(() => !window.__testGA.some(e => e[1] === 'request_completed')), `submission ${lang}: URL reference alone cannot emit completion`);
+    await page.locator('#type').evaluate(el => el.dispatchEvent(new Event('change', { bubbles: true })));
+    check(await page.evaluate(() => !window.__testGA.some(e => e[1] === 'request_type_selected')), `submission ${lang}: synthetic change is ignored`);
     const step3 = await reachFinalStep(page);
     check(await step3.isVisible(), `submission ${lang}: final step is reachable`);
 
@@ -141,6 +153,12 @@ try {
       check(sent._replyto === 'guest@example.com', `submission ${lang}: reply-to is correct`);
     }
     check(await page.locator('[data-request-success]').isVisible(), `submission ${lang}: success UI appears after accepted Cloudflare response`);
+    const measured = await page.evaluate(() => window.__testGA.filter(e => e[0] === 'event').map(e => e[1]));
+    for (const event of ['request_form_started','request_step_2_reached','request_step_3_reached','request_submit_attempt','request_completed']) {
+      check(measured.includes(event), `submission ${lang}: GA4 records ${event}`);
+    }
+    check(measured.filter(e => e === 'request_completed').length === 1, `submission ${lang}: accepted email counted once`);
+    check(!measured.includes('request_whatsapp_ready'), `submission ${lang}: email acceptance is not WhatsApp handoff`);
     check((await page.locator('[data-contact-form]').getAttribute('aria-busy')) === 'false', `submission ${lang}: busy state clears after success`);
     await page.close();
   }
