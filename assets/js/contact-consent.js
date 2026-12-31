@@ -40,6 +40,7 @@
       status.classList.remove("is-success");
     }
 
+    form.dispatchEvent(new CustomEvent("aventura:request-diagnostic", { detail: { kind: "blocked", step: 3, reason: "missing_consent" } }));
     consent.focus();
     consent.scrollIntoView({ behavior: "smooth", block: "center" });
   }, true);
