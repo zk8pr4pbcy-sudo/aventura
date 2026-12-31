@@ -177,8 +177,7 @@ try {
       localStorage.setItem('aventura_analytics_consent_v1', 'granted');
     });
     await page.goto(`${baseUrl}/contact.html?lang=ar`, { waitUntil: 'domcontentloaded' });
-    const quick = page.locator('[data-contact-form] [data-aventura-whatsapp-link]');
-    check(await quick.isVisible() && /^https:\/\/wa\.me\//.test(await quick.getAttribute('href') || ''), `quick inquiry ${viewport.width}: visible and linked to WhatsApp`);
+    check(await page.locator('[data-contact-form] [data-aventura-whatsapp-link]').count() === 0, `quick inquiry ${viewport.width}: no new direct WhatsApp link in form`);
     const step = await reachFinalStep(page);
     await step.locator('[name="submissionChannel"][value="whatsapp"]').check();
     await step.locator('[data-submit-channel-button]').click();
