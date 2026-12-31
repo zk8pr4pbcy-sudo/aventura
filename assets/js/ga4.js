@@ -830,6 +830,9 @@
         event("request_step_" + (d.step + 1) + "_reached", requestJourneyParams(Date.now()));
       } else if (d.kind === "blocked" && ["missing_type", "past_timing", "required_field", "invalid_field", "missing_consent", "missing_contact", "missing_email"].indexOf(d.reason) !== -1) {
         event("request_step_" + d.step + "_blocked", Object.assign({}, requestJourneyParams(Date.now()), { reason: d.reason }));
+        event("request_block_" + d.reason, { request_step: d.step });
+      } else if (d.kind === "delivery_failed" && d.step === 3) {
+        event("request_delivery_failed", requestJourneyParams(Date.now()));
       }
     });
 
@@ -846,18 +849,18 @@
       }));
     });
 
-    contactForm.addEventListener("aventura:request-success", function () {
+    contactForm.addEventListener("aventura:request-success", function (e) {
       if (!analyticsEnabled) return;
+      var detail = e.detail || {};
+      if (detail.channel !== "email" && detail.channel !== "whatsapp") return;
       var now = Date.now();
-      var type = contactForm.querySelector("#type");
-      var channel = contactForm.querySelector('input[name="submissionChannel"]:checked');
       var state = touchJourneyState();
-      var isWhatsapp = channel && channel.value === "whatsapp";
+      var isWhatsapp = detail.channel === "whatsapp";
       if (!isWhatsapp && requestCompletedRecorded) return;
       if (!isWhatsapp) requestCompletedRecorded = true;
       event(isWhatsapp ? "request_whatsapp_ready" : "request_completed", Object.assign({}, requestJourneyParams(now), {
-        request_type: type ? type.value : "",
-        request_channel: channel ? channel.value : "email",
+        request_type: String(detail.requestType || "").slice(0, 50),
+        request_channel: detail.channel,
         seconds_to_completion: elapsedSeconds(state.startedAt, now)
       }));
     });
