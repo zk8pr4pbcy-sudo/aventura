@@ -7,7 +7,9 @@ const issueToken = process.env.GITHUB_TOKEN;
 const issueApi = 'https://api.github.com/repos/' + repo + '/issues';
 const events = ['journey_page_viewed', 'request_page_reached', 'request_form_started',
   'request_type_selected', 'request_channel_selected', 'request_submit_attempt',
-  'request_completed'];
+  'request_step_2_reached', 'request_step_3_reached',
+  'request_step_1_blocked', 'request_step_2_blocked', 'request_step_3_blocked',
+  'request_whatsapp_ready', 'request_completed'];
 const fmt = new Intl.NumberFormat('ar-SA-u-nu-latn');
 const n = (v) => Number.isFinite(Number(v)) ? Number(v) : 0;
 const clean = (v) => String(v ?? '').replace(/[\r\n|<>`]/g, ' ').slice(0, 90);
