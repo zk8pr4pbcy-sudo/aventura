@@ -47,7 +47,8 @@ check(app.includes('submissionTransport.sendEmail(submissionData)'), 'app.js sen
 check(!transport.includes('formsubmit.co') && !transport.includes('submitNative'), 'no third-party replay');
 check(transport.includes('body.reference !== payload.get("request_reference")') && transport.includes('response.status !== 202'), 'verify receipt');
 check(contact.includes("connect-src 'self' https://api.aventuraksa.com"), 'CSP allows Cloudflare intake');
-check(app.includes('showRequestSuccess("email", requestId)'), 'success is only shown after a confirmed accepted Cloudflare response');
+check(/submissionTransport\.sendEmail\(submissionData\); \}\)\.then\(function \(\) \{[\s\S]*?showRequestSuccess\("email", requestId, null, String\(data\.get\("type"\) \|\| ""\)\);/.test(app), 'email success is emitted from the resolved Cloudflare transport');
+check(!app.includes('showRequestSuccess("email", sentReference)'), 'a URL reference cannot display unverified email success');
 check(app.includes('submissionTransport.buildWhatsAppUrl(enquiry)'), 'WhatsApp recovery checks the original request rather than creating a duplicate');
 check(app.includes('submissionData.set("request_reference", requestId)'), 'app.js still owns request reference preparation');
 check(app.includes('submissionData.set("request_language", getActiveLanguage())'), 'app.js still owns active language preparation');
