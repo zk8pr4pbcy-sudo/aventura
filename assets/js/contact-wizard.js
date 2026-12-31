@@ -100,6 +100,14 @@
     form.appendChild(success);
 
     var currentStep = 1;
+    var sharedStatus = form.querySelector("[data-form-status]");
+    if (sharedStatus) sharedStatus.classList.add("full");
+
+    function diagnostic(kind, reason) {
+      form.dispatchEvent(new CustomEvent("aventura:request-diagnostic", {
+        detail: { kind: kind, step: currentStep, reason: reason || "" }
+      }));
+    }
 
     function showStep(number) {
       currentStep = Math.max(1, Math.min(3, number));
@@ -118,6 +126,10 @@
           target: String(currentStep),
           requestType: typeField ? typeField.value : ""
         });
+      }
+      if (sharedStatus) {
+        var grid = steps[currentStep].querySelector("[data-request-step-grid]");
+        grid.insertBefore(sharedStatus, grid.querySelector(".request-step-actions"));
       }
       form.scrollIntoView({ behavior: "smooth", block: "start" });
     }
@@ -148,6 +160,7 @@
           if (status) {
             status.textContent = translate("contact.stepTypeError");
           }
+          diagnostic("blocked", "missing_type");
           typeField.focus();
           return;
         }
@@ -159,6 +172,7 @@
             dateStatus.textContent = translate("contact.datePastError");
             dateStatus.classList.remove("is-success");
           }
+          diagnostic("blocked", "past_timing");
           pastTimingField.focus();
           return;
         }
@@ -169,6 +183,7 @@
           if (requiredStatus) {
             requiredStatus.textContent = translate("contact.stepRequiredError");
           }
+          diagnostic("blocked", "required_field");
           missingRequiredField.focus();
           return;
         }
@@ -177,6 +192,7 @@
         if (statusNext) {
           statusNext.textContent = "";
         }
+        diagnostic("advanced");
         showStep(currentStep + 1);
       }
 
@@ -200,6 +216,7 @@
           showStep(number);
           var invalidStatus = form.querySelector("[data-form-status]");
           if (invalidStatus) invalidStatus.textContent = translate("contact.stepRequiredError");
+          diagnostic("blocked", "invalid_field");
           invalid.focus();
           return;
         }

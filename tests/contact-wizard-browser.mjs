@@ -88,6 +88,12 @@ try {
     check(await page.locator('[data-request-step="2"]').isHidden(), `wizard ${lang}: step 2 starts hidden`);
     check(await page.locator('[data-request-step="3"]').isHidden(), `wizard ${lang}: step 3 starts hidden`);
 
+    check(await page.locator('[data-request-step="1"] [data-form-status]').count() === 1, `wizard ${lang}: status belongs to active step 1`);
+    if (await page.locator('#type').inputValue() === '') {
+      await page.locator('[data-request-step="1"] [data-request-next]').click();
+      check(await page.locator('[data-request-step="1"] [data-form-status]').isVisible(), `wizard ${lang}: missing service warning is visible in step 1`);
+      check(Boolean((await page.locator('[data-form-status]').textContent()).trim()), `wizard ${lang}: missing service warning has text`);
+    }
     const requestType = await page.locator('#type option').evaluateAll((options) => {
       const available = options.find((option) => String(option.value || '').trim() && !option.disabled);
       return available ? available.value : '';
@@ -105,6 +111,7 @@ try {
     check(await page.locator('[data-request-step="2"]').isVisible(), `wizard ${lang}: Next moves to step 2`);
     check(await page.locator('[data-request-step="1"]').isHidden(), `wizard ${lang}: step 1 hides after Next`);
 
+    check(await page.locator('[data-request-step="2"] [data-form-status]').count() === 1, `wizard ${lang}: status follows step 2`);
     const step2 = page.locator('[data-request-step="2"]');
     await satisfyVisibleRequiredFields(step2);
     await step2.locator('[data-request-next]').click();
@@ -128,6 +135,7 @@ try {
     check(await page.locator('[data-request-step="3"] [name="privacy_consent"]').count() === 1, `wizard ${lang}: privacy consent remains in step 3`);
 
     if (step3Visible) {
+      check(await page.locator('[data-request-step="3"] [data-form-status]').count() === 1, `wizard ${lang}: status follows step 3`);
       await page.locator('[data-request-step="3"] [data-request-back]').click();
       await page.waitForTimeout(100);
       check(await page.locator('[data-request-step="2"]').isVisible(), `wizard ${lang}: Back returns to step 2`);

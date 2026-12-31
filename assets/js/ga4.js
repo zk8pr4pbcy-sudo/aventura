@@ -776,11 +776,11 @@
 
   document.addEventListener("change", function (e) {
     var target = e.target;
-    if (!target) return;
+    if (!analyticsEnabled || !target || !e.isTrusted || !target.closest("[data-contact-form]")) return;
 
     if (target.id === "type" && target.value) {
       var typeNow = Date.now();
-      var typeState = touchJourneyState();
+      var typeState = markRequestFormStarted();
       event("request_type_selected", Object.assign({}, requestJourneyParams(typeNow), {
         request_type: target.value,
         seconds_to_type_select: elapsedSeconds(typeState.startedAt, typeNow)
@@ -789,7 +789,7 @@
 
     if (target.name === "submissionChannel" && target.value) {
       var channelNow = Date.now();
-      var channelState = touchJourneyState();
+      var channelState = markRequestFormStarted();
       event("request_channel_selected", Object.assign({}, requestJourneyParams(channelNow), {
         request_channel: target.value,
         seconds_to_channel_select: elapsedSeconds(channelState.startedAt, channelNow)
@@ -804,7 +804,7 @@
     var href = String(link.getAttribute("href") || "");
     if (/wa\.me|whatsapp/i.test(href)) {
       event("whatsapp_click", {
-        link_url: link.href || href,
+        link_url: "whatsapp",
         page_path: location.pathname,
         page_language: document.documentElement.lang || ""
       });
@@ -814,14 +814,30 @@
   var contactForm = document.querySelector("[data-contact-form]");
   if (contactForm) {
     function observeFormStart(e) {
-      if (e && e.isTrusted === false) return;
+      if (!analyticsEnabled || (e && e.isTrusted === false)) return;
       markRequestFormStarted();
     }
 
     contactForm.addEventListener("input", observeFormStart, { passive: true });
     contactForm.addEventListener("change", observeFormStart);
 
+    contactForm.addEventListener("aventura:request-diagnostic", function (e) {
+      if (!analyticsEnabled) return;
+      var d = e.detail || {};
+      if ([1, 2, 3].indexOf(d.step) === -1) return;
+      if (d.kind === "advanced" && d.step < 3) {
+        markRequestFormStarted();
+        event("request_step_" + (d.step + 1) + "_reached", requestJourneyParams(Date.now()));
+      } else if (d.kind === "blocked" && ["missing_type", "past_timing", "required_field", "invalid_field", "missing_consent", "missing_contact", "missing_email", "invalid_email"].indexOf(d.reason) !== -1) {
+        event("request_step_" + d.step + "_blocked", Object.assign({}, requestJourneyParams(Date.now()), { reason: d.reason }));
+        event("request_block_" + d.reason, { request_step: d.step });
+      } else if (d.kind === "delivery_failed" && d.step === 3) {
+        event("request_delivery_failed", requestJourneyParams(Date.now()));
+      }
+    });
+
     contactForm.addEventListener("submit", function () {
+      if (!analyticsEnabled) return;
       var now = Date.now();
       var type = contactForm.querySelector("#type");
       var channel = contactForm.querySelector('input[name="submissionChannel"]:checked');
@@ -833,16 +849,18 @@
       }));
     });
 
-    contactForm.addEventListener("aventura:request-success", function () {
-      if (requestCompletedRecorded) return;
-      requestCompletedRecorded = true;
+    contactForm.addEventListener("aventura:request-success", function (e) {
+      if (!analyticsEnabled) return;
+      var detail = e.detail || {};
+      if (detail.channel !== "email" && detail.channel !== "whatsapp") return;
       var now = Date.now();
-      var type = contactForm.querySelector("#type");
-      var channel = contactForm.querySelector('input[name="submissionChannel"]:checked');
       var state = touchJourneyState();
-      event("request_completed", Object.assign({}, requestJourneyParams(now), {
-        request_type: type ? type.value : "",
-        request_channel: channel ? channel.value : "email",
+      var isWhatsapp = detail.channel === "whatsapp";
+      if (!isWhatsapp && requestCompletedRecorded) return;
+      if (!isWhatsapp) requestCompletedRecorded = true;
+      event(isWhatsapp ? "request_whatsapp_ready" : "request_completed", Object.assign({}, requestJourneyParams(now), {
+        request_type: String(detail.requestType || "").slice(0, 50),
+        request_channel: detail.channel,
         seconds_to_completion: elapsedSeconds(state.startedAt, now)
       }));
     });

@@ -115,12 +115,33 @@ try {
       });
     });
 
-    await page.goto(`${baseUrl}/contact.html${query}`, { waitUntil: 'domcontentloaded' });
+    await page.route('https://www.googletagmanager.com/**', route => route.abort());
+    await page.addInitScript(() => {
+      window.__testGA = [];
+      window.gtag = (...args) => window.__testGA.push(args);
+      localStorage.setItem('aventura_cookie_notice_v1', 'seen');
+      localStorage.setItem('aventura_analytics_consent_v1', 'granted');
+    });
+    const separator = query ? '&' : '?';
+    await page.goto(`${baseUrl}/contact.html${query}${separator}sent=AVE-20261231-TEST`, { waitUntil: 'domcontentloaded' });
     await page.waitForLoadState('load').catch(() => {});
+    check(await page.locator('[data-request-success]').isHidden(), `submission ${lang}: URL reference alone cannot show success`);
+    check(await page.evaluate(() => !window.__testGA.some(e => e[1] === 'request_completed')), `submission ${lang}: URL reference alone cannot emit completion`);
+    await page.locator('#type').evaluate(el => el.dispatchEvent(new Event('change', { bubbles: true })));
+    check(await page.evaluate(() => !window.__testGA.some(e => e[1] === 'request_type_selected')), `submission ${lang}: synthetic change is ignored`);
     const step3 = await reachFinalStep(page);
     check(await step3.isVisible(), `submission ${lang}: final step is reachable`);
 
     await step3.locator('[name="submissionChannel"][value="email"]').check().catch(() => {});
+    check(await page.locator('[data-i18n="contact.afterRequest"]').isVisible(), `submission ${lang}: proposal and price explanation is visible`);
+    await step3.locator('[name="email"]').fill('invalid-email');
+    await step3.locator('[data-submit-channel-button]').click();
+    await page.waitForTimeout(100);
+    check(!intercepted, `submission ${lang}: invalid email is blocked before network request`);
+    check((await page.locator('[data-form-status]').textContent()).trim().length > 0, `submission ${lang}: invalid email error is shown`);
+    check(await step3.locator('[name="name"]').inputValue() === 'Test Guest', `submission ${lang}: details survive validation error`);
+    check(await page.evaluate(() => window.__testGA.some(e => e[1] === 'request_block_invalid_email')), `submission ${lang}: invalid email blocker measured`);
+    await step3.locator('[name="email"]').fill('guest@example.com');
     await step3.locator('[data-submit-channel-button]').click();
     await page.waitForTimeout(250);
 
@@ -141,7 +162,38 @@ try {
       check(sent._replyto === 'guest@example.com', `submission ${lang}: reply-to is correct`);
     }
     check(await page.locator('[data-request-success]').isVisible(), `submission ${lang}: success UI appears after accepted Cloudflare response`);
+    const measured = await page.evaluate(() => window.__testGA.filter(e => e[0] === 'event').map(e => e[1]));
+    for (const event of ['request_form_started','request_step_2_reached','request_step_3_reached','request_submit_attempt','request_completed']) {
+      check(measured.includes(event), `submission ${lang}: GA4 records ${event}`);
+    }
+    check(measured.filter(e => e === 'request_completed').length === 1, `submission ${lang}: accepted email counted once`);
+    check(!measured.includes('request_whatsapp_ready'), `submission ${lang}: email acceptance is not WhatsApp handoff`);
     check((await page.locator('[data-contact-form]').getAttribute('aria-busy')) === 'false', `submission ${lang}: busy state clears after success`);
+    await page.close();
+  }
+
+  // Exercise the secondary channel without opening WhatsApp or sending an actual request.
+  for (const viewport of [{ width: 768, height: 1024 }, { width: 1440, height: 900 }]) {
+    const page = await browser.newPage({ viewport });
+    await page.route('https://www.googletagmanager.com/**', route => route.abort());
+    await page.route(intakeUrl, route => route.abort());
+    await page.addInitScript(() => {
+      window.__testGA = [];
+      window.gtag = (...args) => window.__testGA.push(args);
+      window.__testOpen = [];
+      window.open = (...args) => { window.__testOpen.push(args); return null; };
+      localStorage.setItem('aventura_cookie_notice_v1', 'seen');
+      localStorage.setItem('aventura_analytics_consent_v1', 'granted');
+    });
+    await page.goto(`${baseUrl}/contact.html?lang=ar`, { waitUntil: 'domcontentloaded' });
+    check(await page.locator('[data-contact-form] [data-aventura-whatsapp-link]').count() === 0, `quick inquiry ${viewport.width}: no new direct WhatsApp link in form`);
+    const step = await reachFinalStep(page);
+    await step.locator('[name="submissionChannel"][value="whatsapp"]').check();
+    await step.locator('[data-submit-channel-button]').click();
+    await page.waitForTimeout(150);
+    const result = await page.evaluate(() => ({ events: window.__testGA.map(e => e[1]), opens: window.__testOpen.length }));
+    check(result.opens === 1, `WhatsApp ${viewport.width}: handoff opens once`);
+    check(result.events.includes('request_whatsapp_ready') && !result.events.includes('request_completed'), `WhatsApp ${viewport.width}: handoff does not count as accepted email`);
     await page.close();
   }
 

@@ -7,7 +7,12 @@ const issueToken = process.env.GITHUB_TOKEN;
 const issueApi = 'https://api.github.com/repos/' + repo + '/issues';
 const events = ['journey_page_viewed', 'request_page_reached', 'request_form_started',
   'request_type_selected', 'request_channel_selected', 'request_submit_attempt',
-  'request_completed'];
+  'request_step_2_reached', 'request_step_3_reached',
+  'request_step_1_blocked', 'request_step_2_blocked', 'request_step_3_blocked',
+  'request_block_missing_type', 'request_block_past_timing', 'request_block_required_field',
+  'request_block_invalid_field', 'request_block_missing_consent', 'request_block_missing_contact',
+  'request_block_missing_email', 'request_block_invalid_email', 'request_delivery_failed', 'whatsapp_click',
+  'request_whatsapp_ready', 'request_completed'];
 const fmt = new Intl.NumberFormat('ar-SA-u-nu-latn');
 const n = (v) => Number.isFinite(Number(v)) ? Number(v) : 0;
 const clean = (v) => String(v ?? '').replace(/[\r\n|<>`]/g, ' ').slice(0, 90);
@@ -103,7 +108,7 @@ async function main() {
       ga4(['city'], ['activeUsers'], '7daysAgo', 'yesterday'),
       ga4(['deviceCategory'], ['activeUsers'], '7daysAgo', 'yesterday'),
       ga4(['pagePath'], ['screenPageViews'], '7daysAgo', 'yesterday'),
-      ga4(['eventName'], ['eventCount'], '7daysAgo', 'yesterday', filter, 20),
+      ga4(['eventName'], ['eventCount'], '7daysAgo', 'yesterday', filter, 50),
       ga4(['date'], ['sessions'], '7daysAgo', 'yesterday', undefined, 10),
       ga4(['date'], ['sessions'], 'yesterday', 'yesterday', undefined, 5),
       ga4(['country'], ['sessions'], '7daysAgo', 'yesterday')
@@ -149,6 +154,7 @@ async function main() {
   table(report, 'الصفحات الأكثر مشاهدة', pairs(pages, 'screenPageViews'), 'المسار');
   table(report, 'مؤشرات مسار الطلب (أحداث، لا تعادل عملاء مؤكدين)',
     events.map((label) => ({ label, value: funnelMap[label] || 0 })), 'الحدث');
+  report.push('الأحداث الجديدة تقيس المراحل وأسباب التعثر، وليست أعداد عملاء فريدين. الصفر قد يعني غياب الحدث أو عدم توفر القياس في النسخ السابقة. فتح واتساب ليس إرسالًا مؤكدًا، وقبول البريد عبر واجهة الطلب لا يثبت وصوله إلى صندوق البريد.', '');
   table(report, 'الجلسات حسب اليوم', pairs(daily, 'sessions'), 'تاريخ GA4');
   report.push('---', '',
     'النتائج مجمّعة وقد تتأخر بسبب معالجة GA4 أو الموافقة على التتبع أو أدوات الحجب. ' +
