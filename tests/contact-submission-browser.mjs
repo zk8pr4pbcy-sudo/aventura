@@ -133,6 +133,15 @@ try {
     check(await step3.isVisible(), `submission ${lang}: final step is reachable`);
 
     await step3.locator('[name="submissionChannel"][value="email"]').check().catch(() => {});
+    check(await page.locator('[data-i18n="contact.afterRequest"]').isVisible(), `submission ${lang}: proposal and price explanation is visible`);
+    await step3.locator('[name="email"]').fill('invalid-email');
+    await step3.locator('[data-submit-channel-button]').click();
+    await page.waitForTimeout(100);
+    check(!intercepted, `submission ${lang}: invalid email is blocked before network request`);
+    check((await page.locator('[data-form-status]').textContent()).trim().length > 0, `submission ${lang}: invalid email error is shown`);
+    check(await step3.locator('[name="name"]').inputValue() === 'Test Guest', `submission ${lang}: details survive validation error`);
+    check(await page.evaluate(() => window.__testGA.some(e => e[1] === 'request_block_invalid_email')), `submission ${lang}: invalid email blocker measured`);
+    await step3.locator('[name="email"]').fill('guest@example.com');
     await step3.locator('[data-submit-channel-button]').click();
     await page.waitForTimeout(250);
 
