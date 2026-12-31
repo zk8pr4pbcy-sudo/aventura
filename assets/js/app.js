@@ -1697,7 +1697,7 @@
       }
     }
 
-    function showRequestSuccess(submissionChannel, requestId, sendUrl) {
+    function showRequestSuccess(submissionChannel, requestId, sendUrl, submittedType) {
       var isEmail = submissionChannel === "email";
       var success = form.querySelector("[data-request-success]");
       var successTitle = form.querySelector("[data-request-success-title]");
@@ -1734,7 +1734,7 @@
       if (window.AVENTURA_TRACK) {
         window.AVENTURA_TRACK(isEmail ? "request_submitted" : "request_ready", { requestId: requestId, requestType: typeField ? typeField.value : "", submissionChannel: submissionChannel });
       }
-      form.dispatchEvent(new CustomEvent("aventura:request-success"));
+      form.dispatchEvent(new CustomEvent("aventura:request-success", { detail: { channel: submissionChannel, requestType: submittedType || "" } }));
     }
 
     form.addEventListener("click", function (event) {
@@ -1844,7 +1844,7 @@
           pendingEmailRequestId = "";
           isSubmitting = false;
           setContactSubmitting(false);
-          showRequestSuccess("email", requestId);
+          showRequestSuccess("email", requestId, null, String(data.get("type") || ""));
         }).catch(function (error) {
           isSubmitting = false;
           setContactSubmitting(false);
@@ -1855,6 +1855,7 @@
             status.textContent = translate(errorKey) + " " + translate("contact.requestReference") + ": " + requestId + " [" + code + (error && error.status ? " " + error.status : "") + "]";
             status.classList.remove("is-success");
           }
+          form.dispatchEvent(new CustomEvent("aventura:request-diagnostic", { detail: { kind: "delivery_failed", step: 3 } }));
           if (error && error.status === 409) pendingEmailRequestId = "";
           var recoveryLink = form.querySelector("[data-email-recovery-whatsapp]");
           if (emailRecovery && recoveryLink && typeof submissionTransport.buildWhatsAppUrl === "function") {
@@ -1875,14 +1876,11 @@
       var whatsappUrl = submissionTransport.buildWhatsAppUrl(lastRequestMessage);
       var previousEmailRecovery = form.querySelector("[data-email-recovery]");
       if (previousEmailRecovery) previousEmailRecovery.hidden = true;
-      showRequestSuccess("whatsapp", requestId, whatsappUrl);
+      showRequestSuccess("whatsapp", requestId, whatsappUrl, String(data.get("type") || ""));
       window.open(whatsappUrl, "_blank", "noopener");
     });
 
-    var sentReference = new URLSearchParams(window.location.search).get("sent");
-    if (/^AVE-\d{8}-[A-Z0-9]+$/.test(String(sentReference || ""))) {
-      showRequestSuccess("email", sentReference);
-    }
+    // Only a validated API response or WhatsApp handoff can show a success state.
   }
 
   function setupPartnerForm() {
